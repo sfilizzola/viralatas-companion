@@ -127,7 +127,7 @@ The optional vest patch display on `/profile` and Schedule Lineup `/now`. It mou
 _Avoid_: Active badges, current badges
 
 **Previously Achieved** (`Conquistas Anteriores`):
-A profile section showing frozen badges from past festival years, read from `user_badge_history`. The sole end-user profile home for archived year wins (godlike admin preview/testing on `/profile` is separate and not this surface). Archived badges render in a read-only grid grouped by year under the localized heading **Achieved in Wacken {year}**; tap opens the same overlay patch modal as the live vest (label + year chip only — no description, no fullscreen zoom). It is independent of the **Live vest killswitch**.
+A profile section showing frozen badges from past **Festivals**, read from `user_badge_history`. The sole end-user profile home for archived year wins (godlike admin preview/testing on `/profile` is separate and not this surface). Collapsed by default; expanded, it is one read-only wall of patches, newest Festival first, with a filter by Festival (only when more than one Festival has badges). Tap opens the same overlay patch modal as the live vest (label + year chip, plus the Festival name — no description, no fullscreen zoom). It is independent of the **Live vest killswitch**.
 _Avoid_: Historical badges, archived vest, badge history section
 
 **Evergreen badge**:
@@ -135,7 +135,7 @@ A badge with no `year` field on `BadgeConfig` — identity or cross-year milesto
 _Avoid_: Permanent badge, non-year badge
 
 **Year badge**:
-A badge with `BadgeConfig.year` set to a Wacken year (e.g. `2026`). Retained in the registry for evaluation, consolidation, and archive preview, but excluded from the live vest regardless of year. Its user-facing home is **Previously Achieved** after consolidation.
+A badge with `BadgeConfig.year` set to a festival year (e.g. `2026`). Retained in the registry for evaluation, consolidation, and archive preview, but excluded from the live vest regardless of year. Consolidation is run for a year and records the **Festival** it was run for; the same mechanism serves any Festival, though badge scoring is still Wacken-only until per-Festival scoring exists. Its user-facing home is **Previously Achieved** after consolidation.
 _Avoid_: Festival badge, seasonal badge, historical badge
 
 **Registry rollover**:
@@ -329,7 +329,7 @@ Pre-multi-festival single app_config token. Superseded in product language by **
 
 **Dev:** Beto earned `dreamer` and `roots` at Wacken 2026. Consolidation ran in August. It's March 2027 — picks are empty and `festival:reset` cleared persist metadata. Where do those patches show?
 
-**Expert:** Only in **Previously Achieved**, under "Achieved in Wacken 2026". The 2026 registry definitions remain available for archive evaluation, but year-tagged badges never enter the **live vest**. If the global **Live vest killswitch** is on, the vest shows evergreen badges only.
+**Expert:** Only in **Previously Achieved**, under the "Wacken 2026" Festival filter. The 2026 registry definitions remain available for archive evaluation, but year-tagged badges never enter the **live vest**. If the global **Live vest killswitch** is on, the vest shows evergreen badges only.
 
 **Dev:** What about `pais-tropical`?
 
