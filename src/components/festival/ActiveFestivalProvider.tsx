@@ -89,11 +89,13 @@ export function ActiveFestivalProvider({ children }: Readonly<{ children: ReactN
     ) {
       try {
         const serverId = await festivalsRepository.fetchServerActiveFestivalId(uid);
-        const serverClosed = serverId
-          ? isClosed(nextCatalog.find((f) => f.id === serverId) ?? {})
-          : false;
-        if (serverClosed) {
-          // A closed Festival cannot be active: ignore the server id, change nothing.
+        const serverFestival = serverId ? nextCatalog.find((f) => f.id === serverId) : undefined;
+        const serverClosed = serverFestival !== undefined && isClosed(serverFestival);
+        const localFestival = activeId ? nextCatalog.find((f) => f.id === activeId) : undefined;
+        const localClosed = localFestival !== undefined && isClosed(localFestival);
+        if (serverClosed || localClosed) {
+          // A closed Festival cannot be active, and a closed local active id is owned by
+          // the purge (it must flush queued writes first): do not reconcile here.
         } else if (serverId !== activeId) {
           if (serverId) {
             reconcilingActiveRef.current = true;
@@ -179,8 +181,8 @@ export function ActiveFestivalProvider({ children }: Readonly<{ children: ReactN
   const closedCatalog = useMemo(() => closedFestivals(fullCatalog), [fullCatalog]);
 
   const festival = useMemo(
-    () => (activeFestivalId ? (catalog.find((f) => f.id === activeFestivalId) ?? null) : null),
-    [catalog, activeFestivalId],
+    () => (activeFestivalId ? (fullCatalog.find((f) => f.id === activeFestivalId) ?? null) : null),
+    [fullCatalog, activeFestivalId],
   );
 
   const features = festival?.features ?? {};

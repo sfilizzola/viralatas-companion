@@ -1,6 +1,7 @@
 import {
   clearActiveFestivalId,
   clearActiveFestivalPack,
+  countPendingFestivalQueueItems,
   getActiveFestivalId,
   saveFestivalCatalog,
   saveFestivalMemberships,
@@ -194,6 +195,8 @@ async function purgeIfActiveClosed(userId: string, catalog: Festival[]): Promise
   try {
     const { runReconnectSync } = await import('../lib/syncCoordinator');
     await runReconnectSync(userId);
+    // flush resolves even when items fail and stay queued: never wipe unsent writes.
+    if ((await countPendingFestivalQueueItems()) > 0) return false;
   } catch {
     return false;
   }

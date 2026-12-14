@@ -103,11 +103,23 @@ describe('ActiveFestivalProvider with a closed festival', () => {
     expect(result.current.activeFestivalId).toBeNull();
   });
 
-  it('festival does not resolve to a closed row when purge could not run (offline)', async () => {
+  it('keeps the closed festival resolved (features intact) while purge is pending', async () => {
     mocks.purgeIfActiveClosed.mockResolvedValue(false);
     const { result } = renderHook(() => useActiveFestival(), { wrapper });
     await waitFor(() => expect(result.current.ready).toBe(true));
-    expect(result.current.festival).toBeNull();
+    expect(result.current.activeFestivalId).toBe('fest-b');
+    expect(result.current.festival).toEqual(CLOSED_B);
     expect(result.current.catalog).toEqual([OPEN_A]);
+    expect(mocks.clearActiveFestivalId).not.toHaveBeenCalled();
+  });
+
+  it('does not clear local active id when server id is null but local festival is closed', async () => {
+    mocks.purgeIfActiveClosed.mockResolvedValue(false);
+    mocks.fetchServerActiveFestivalId.mockResolvedValue(null);
+    const { result } = renderHook(() => useActiveFestival(), { wrapper });
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    expect(mocks.clearActiveFestivalId).not.toHaveBeenCalled();
+    expect(mocks.setActiveFestival).not.toHaveBeenCalled();
+    expect(result.current.activeFestivalId).toBe('fest-b');
   });
 });

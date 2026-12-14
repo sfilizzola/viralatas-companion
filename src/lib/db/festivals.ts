@@ -63,6 +63,16 @@ export async function setActiveFestivalCacheVersion(version: string): Promise<vo
   );
 }
 
+/** Total queued writes (offline_* / pending_* stores) not yet flushed to the server. */
+export async function countPendingFestivalQueueItems(): Promise<number> {
+  const db = await getDB();
+  const queueStores = FESTIVAL_PACK_OBJECT_STORES.filter(
+    (store) => store.startsWith('offline_') || store.startsWith('pending_'),
+  );
+  const counts = await Promise.all(queueStores.map((store) => db.count(store)));
+  return counts.reduce((sum, n) => sum + n, 0);
+}
+
 export async function clearActiveFestivalPack(): Promise<void> {
   const db = await getDB();
   const stores = [...FESTIVAL_PACK_OBJECT_STORES];

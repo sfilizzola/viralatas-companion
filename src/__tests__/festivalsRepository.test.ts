@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => {
   const mockFrom = vi.fn();
   const mockRpc = vi.fn();
   const mockRunReconnectSync = vi.fn().mockResolvedValue(0);
+  const mockCountPending = vi.fn().mockResolvedValue(0);
 
   const mockClearActiveFestivalPack = vi.fn().mockResolvedValue(undefined);
   const mockSetActiveFestivalId = vi.fn().mockResolvedValue(undefined);
@@ -39,6 +40,7 @@ const mocks = vi.hoisted(() => {
     mockFrom,
     mockRpc,
     mockRunReconnectSync,
+    mockCountPending,
     mockClearActiveFestivalPack,
     mockSetActiveFestivalId,
     mockSetActiveFestivalCacheVersion,
@@ -62,6 +64,7 @@ vi.mock('../lib/supabase', () => ({
 
 vi.mock('../lib/db/festivals', () => ({
   clearActiveFestivalPack: mocks.mockClearActiveFestivalPack,
+  countPendingFestivalQueueItems: mocks.mockCountPending,
   setActiveFestivalId: mocks.mockSetActiveFestivalId,
   setActiveFestivalCacheVersion: mocks.mockSetActiveFestivalCacheVersion,
   getActiveFestivalId: mocks.mockGetActiveFestivalId,
@@ -535,6 +538,8 @@ describe('festivalsRepository.purgeIfActiveClosed', () => {
 
   beforeEach(() => {
     order = [];
+    mocks.mockCountPending.mockReset();
+    mocks.mockCountPending.mockResolvedValue(0);
     mocks.mockRunReconnectSync.mockReset();
     mocks.mockRunReconnectSync.mockImplementation(async () => {
       order.push('sync');
@@ -596,6 +601,16 @@ describe('festivalsRepository.purgeIfActiveClosed', () => {
     expect(mocks.mockRunReconnectSync).not.toHaveBeenCalled();
     expect(mocks.mockClearActiveFestivalPack).not.toHaveBeenCalled();
     expect(mocks.mockClearActiveFestivalId).not.toHaveBeenCalled();
+  });
+
+  it('returns false and clears nothing when flush resolves but queued writes remain', async () => {
+    mocks.mockGetActiveFestivalId.mockResolvedValue(FESTIVAL_ID);
+    mocks.mockCountPending.mockResolvedValue(2);
+    expect(await festivalsRepository.purgeIfActiveClosed(USER_ID, [CLOSED])).toBe(false);
+    expect(mocks.mockRunReconnectSync).toHaveBeenCalledWith(USER_ID);
+    expect(mocks.mockClearActiveFestivalPack).not.toHaveBeenCalled();
+    expect(mocks.mockClearActiveFestivalId).not.toHaveBeenCalled();
+    expect(mocks.mockFrom).not.toHaveBeenCalled();
   });
 
   it('returns false and clears nothing when the flush throws', async () => {
