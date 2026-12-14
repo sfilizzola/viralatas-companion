@@ -86,7 +86,7 @@ Every band row must have `festival_id` pointing at the new Festival. Always pass
 
 ### Prepared 2027 Announcement Lineups
 
-Wacken 2027, ROCKHARZ 2027, Bangers Open Air 2027, and Epic Fest 2027 use one create-only command. Human-editable Band lists and source caveats:
+Wacken 2027, ROCKHARZ 2027, Bangers Open Air 2027, and Epic Fest 2027 use one seed command (create, then additive refresh). Human-editable Band lists and source caveats:
 
 - [Wacken Open Air 2027](festivals/wacken-2027/lineup.md)
 - [ROCKHARZ 2027](festivals/rockharz-2027/lineup.md)
@@ -97,6 +97,7 @@ The command creates the catalog row when absent and inserts untimed Bands (`slot
 
 ```bash
 npm run seed:announcement-festivals-2027 -- --festival <slug>          # dry-run (no credentials)
+npm run seed:announcement-festivals-2027 -- --festival <slug> --plan   # read-only diff vs live DB
 npm run seed:announcement-festivals-2027 -- --festival <slug> --apply  # create if empty
 ```
 
@@ -113,7 +114,7 @@ Requires Phase 49's nullable Band slot migration. New catalog rows start in **An
 
 - If the Festival row already exists, metadata/features are left unchanged (not an upsert).
 - If the Festival is already **Schedule Lineup** (`running_order === true`), apply refuses.
-- If Bands already exist, apply patches `image_url` when the normalized name set matches; otherwise it refuses. Never use this script to add/remove acts later.
+- If Bands already exist, apply **adds names missing from the DB** (normalized-name match, so Band ids and picks survive) and patches `image_url`. It refuses when the DB holds a Band the seed lacks (never deletes); remove cancelled acts deliberately, not via this script. Use `--plan` first.
 
 When organizers later publish a **Schedule Lineup** (day, time, stage), do **not** rerun this initial seed and do **not** expect it to flip Lineup era. Use the Phase 49 laptop name-match workflow (`seed:bands:sync`) so existing Band ids and picks survive, then godlike flips era on the Active Festival after verification. **Official running order** remains the Wacken JSON feed name — not Lineup era.
 

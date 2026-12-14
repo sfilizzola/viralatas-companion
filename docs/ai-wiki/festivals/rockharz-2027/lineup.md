@@ -15,11 +15,11 @@ Official named Bands for **rockharz-2027** before the timetable exists. This fla
 
 ## Official Source Snapshot
 
-- **Checked:** 2026-09-04
+- **Checked:** 2026-12-14
 - **Primary:** [official Bands page](https://www.rockharz-festival.com/bands)
 - **Announcement:** [Erste Bandwelle für das ROCKHARZ 2027](https://www.rockharz-festival.com/erste-bandwelle-fuer-das-rockharz-2027)
 - **Dates:** [official 2027 ticket copy](https://shop.rockharz-festival.com/Tickets/ROCKHARZ-2027/)
-- **Official status:** 29 first-wave Bands
+- **Official status:** 50 announced Bands (29 → 50; 21 added since the first wave, none removed). Names come from the page's link titles (uppercase); the seed uses normal case
 - **Running order:** Not published. ROCKHARZ normally publishes it about 4–6 weeks before the festival.
 
 ## Announced Bands
@@ -27,17 +27,24 @@ Official named Bands for **rockharz-2027** before the timetable exists. This fla
 | Band | Band | Band |
 |------|------|------|
 | Accept | Alestorm | All For Metal |
-| Arch Enemy | Bruce Dickinson | Coppelius |
-| Dartagnan | Dust Bolt | Eisbrecher |
-| Emil Bulls | Equilibrium | Grave Digger |
-| Gutalax | GWAR | H-Blockx |
-| Handgemeng | Igels vs. Shark | Katerfahrt |
-| Korpiklaani | Lord Of The Lost | Marduk |
-| Metal Church | Nestor | Setyoursails |
-| Skald | Tankard | The Sisters of Mercy |
-| Stormseeker | Turbobier |  |
+| Amon Amarth | Angelus Apatrida | Arch Enemy |
+| Beast In Black | Bruce Dickinson | Burning Witches |
+| Coppelius | Dartagnan | Dropkick Murphys |
+| Dust Bolt | Eisbrecher | Eluveitie |
+| Elvenking | Emil Bulls | Equilibrium |
+| Fear Factory | Grave Digger | Gutalax |
+| GWAR | H-Blockx | Handgemeng |
+| Igels vs. Shark | Jayler | Jinjer |
+| Katerfahrt | Korpiklaani | Lord Of The Lost |
+| Marduk | Metal Church | Mixed Up Everything |
+| Motörizer | Myrath | Neaera |
+| Nestor | Orbit Culture | Orden Ogan |
+| Our Promise | Schattenmann | Setyoursails |
+| Skald | Stormseeker | Tankard |
+| The Sisters of Mercy | Third Class Party | Turbobier |
+| Vanaheim | Vulvarine |  |
 
-**Count:** 29.
+**Count:** 50.
 
 ## Naming and Scope Notes
 
@@ -48,18 +55,19 @@ Official named Bands for **rockharz-2027** before the timetable exists. This fla
 
 ## Relevant Source Files
 
-- `supabase/seed/announcement-festivals-2027.ts` — catalog metadata and 29 untimed Band rows
+- `supabase/seed/announcement-festivals-2027.ts` — catalog metadata and 50 untimed Band rows
 - `supabase/migrations/20260904000000_announcement_lineup.sql` — nullable slot fields
-- `docs/ai-wiki/add-festival-ops.md` — create-only seed runbook
+- `docs/ai-wiki/add-festival-ops.md` — seed (additive) runbook
 
 ## Database Preparation
 
 ```bash
 npm run seed:announcement-festivals-2027 -- --festival rockharz-2027
+npm run seed:announcement-festivals-2027 -- --festival rockharz-2027 --plan     # read-only DB diff
 npm run seed:announcement-festivals-2027 -- --festival rockharz-2027 --apply
 ```
 
-Dry-run is default. Apply creates the Festival and inserts Bands only when its band set is empty. A later `--apply` with the same names patches `image_url` only. It never deletes Bands.
+Dry-run is default (offline). `--plan` is a read-only diff against the live Festival. `--apply` creates the Festival and inserts Bands when its band set is empty; when Bands already exist it adds names missing from the DB (matched by normalized name, so Band ids and picks are kept) and patches `image_url`. It refuses if the DB holds a Band the seed lacks, and never deletes Bands or picks.
 
 ## Promotion to Schedule Lineup
 
@@ -67,7 +75,7 @@ When organizers publish a 2027 **Schedule Lineup** (day, time, stage), create `s
 
 ## Cross-links
 
-- [Add Festival (Ops)](../../add-festival-ops.md) — create-only seed
+- [Add Festival (Ops)](../../add-festival-ops.md) — seed (additive)
 - Sibling 2027 Announcement Lineups: [Wacken](../wacken-2027/lineup.md), [Bangers Open Air](../bangers-open-air-2027/lineup.md), [Epic Fest](../epic-fest-2027/lineup.md)
 
 ## Edge Cases & Gotchas

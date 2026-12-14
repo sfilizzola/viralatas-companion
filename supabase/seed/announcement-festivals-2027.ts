@@ -7,8 +7,10 @@
  *
  * Dry-run is the default and needs no credentials. Apply creates the Festival
  * when absent, inserts untimed Bands when that Festival has zero bands, and
- * patches `image_url` when the existing name set already matches. It never
- * deletes Bands or picks.
+ * adds missing names and patches `image_url` when Bands already exist (matched
+ * by normalized name, so Band ids and picks survive). It refuses if the DB holds
+ * a Band the seed lacks, and never deletes Bands or picks. `--plan` is a
+ * read-only DB diff.
  *
  * Requires Phase 49 migration 20260904000000_announcement_lineup.sql.
  * Requires .env.local for --apply:
@@ -52,7 +54,7 @@ export const announcementFestivals2027: AnnouncementFestivalSeed[] = [
       'https://www.wacken.com/en/line-ups/bands/',
       'https://www.wacken.com/fileadmin/Json/bandlist-concert.json',
     ],
-    expectedBandCount: 50,
+    expectedBandCount: 90,
     bands: [
       { name: 'Avatar', image_url: 'https://www.wacken.com/fileadmin/user_upload/bandimages/bands2027/WOA27_Avatar.jpg' },
       { name: 'Beast In Black', image_url: 'https://www.wacken.com/fileadmin/user_upload/bandimages/bands2027/WOA27_Beast_in_Black.jpg' },
@@ -104,6 +106,46 @@ export const announcementFestivals2027: AnnouncementFestivalSeed[] = [
       { name: 'U.D.O.', image_url: 'https://www.wacken.com/fileadmin/user_upload/udo-band.jpg' },
       { name: 'Victorius', image_url: 'https://www.wacken.com/fileadmin/user_upload/bandimages/bands2027/victorius_27.jpg' },
       { name: 'Witch Club Satan', image_url: 'https://www.wacken.com/fileadmin/user_upload/bandimages/bands2027/WOA27_Witch_Club_Satan.jpg' },
+      { name: 'Battlelore', image_url: 'https://www.wacken.com/fileadmin/user_upload/Battlelore.png' },
+      { name: 'Bülent Ceylan & Band', image_url: 'https://www.wacken.com/fileadmin/user_upload/Buelent.jpg' },
+      { name: 'Celestial Sanctuary', image_url: 'https://www.wacken.com/fileadmin/user_upload/celestialsanctuary.jpg' },
+      { name: 'Cockney Rejects', image_url: 'https://www.wacken.com/fileadmin/user_upload/cockneyrejects.jpg' },
+      { name: 'Corvus Corax', image_url: 'https://www.wacken.com/fileadmin/user_upload/bandimages/bands2024/corvuscorax24.png' },
+      { name: 'Donots', image_url: 'https://www.wacken.com/fileadmin/user_upload/Untitled_Design_-_2026-11-16T105306.223.png' },
+      { name: 'Draconian', image_url: 'https://www.wacken.com/fileadmin/user_upload/Draconian.png' },
+      { name: 'Elvenking', image_url: 'https://www.wacken.com/fileadmin/user_upload/Elvenking.png' },
+      { name: 'Faetooth', image_url: 'https://www.wacken.com/fileadmin/user_upload/Faetooth_Berlin_Flenser_by_Lupus_Lindemann_8.png' },
+      { name: "Fiddler's Green", image_url: 'https://www.wacken.com/fileadmin/user_upload/bandimages/bands2024/fiddlers_green24.jpg' },
+      { name: 'Finntroll', image_url: 'https://www.wacken.com/fileadmin/user_upload/Finntroll.png' },
+      { name: 'Firtan', image_url: 'https://www.wacken.com/fileadmin/user_upload/bandimages/bands2027/WOA27_Firtan.jpg' },
+      { name: 'Fulci', image_url: 'https://www.wacken.com/fileadmin/user_upload/Fulci.png' },
+      { name: 'Grimner', image_url: 'https://www.wacken.com/fileadmin/user_upload/Grimner.png' },
+      { name: 'Guca meets Wacken', image_url: 'https://www.wacken.com/fileadmin/user_upload/GucaMeetsWacken.png' },
+      { name: 'Haggefugg', image_url: 'https://www.wacken.com/fileadmin/user_upload/bandimages/bands2022/haggefugg-2022.jpg' },
+      { name: 'Imperial Age', image_url: 'https://www.wacken.com/fileadmin/user_upload/bandimages/bands2027/WOA27_Imperial-Age.jpg' },
+      { name: 'Karen Dio', image_url: 'https://www.wacken.com/fileadmin/user_upload/Karen_Dio.png' },
+      { name: 'Killswitch Engage', image_url: 'https://www.wacken.com/fileadmin/user_upload/Killswitch_Engage.png' },
+      { name: 'Left To Suffer', image_url: 'https://www.wacken.com/fileadmin/user_upload/Untitled_Design_-_2026-11-16T104108.542.png' },
+      { name: 'Limp Bizkit', image_url: 'https://www.wacken.com/fileadmin/user_upload/limp_bizkit_26.jpg' },
+      { name: 'Liv Kristine', image_url: 'https://www.wacken.com/fileadmin/user_upload/Liv_Kristine.png' },
+      { name: 'Maunah', image_url: 'https://www.wacken.com/fileadmin/user_upload/Maunah.png' },
+      { name: 'Morgarten', image_url: 'https://www.wacken.com/fileadmin/user_upload/Morgarten.png' },
+      { name: 'Mr. Irish Bastard', image_url: 'https://www.wacken.com/fileadmin/user_upload/MrIrishBastard.png' },
+      { name: 'Pirate Queen', image_url: 'https://www.wacken.com/fileadmin/user_upload/PirateQueen.png' },
+      { name: 'Primal Fear', image_url: 'https://www.wacken.com/fileadmin/user_upload/Primal_Fear.png' },
+      { name: 'Rodeo 5000', image_url: 'https://www.wacken.com/fileadmin/user_upload/Rodeo5000.png' },
+      { name: 'Rumkicks', image_url: 'https://www.wacken.com/fileadmin/user_upload/DSCF1099-2.JPG' },
+      { name: 'Slash feat. Myles Kennedy and The Conspirators', image_url: 'https://www.wacken.com/fileadmin/user_upload/Slash_Miles_Kennedy.png' },
+      { name: 'Slomosa', image_url: 'https://www.wacken.com/fileadmin/user_upload/Slomosa.png' },
+      { name: 'South Arcade', image_url: 'https://www.wacken.com/fileadmin/user_upload/8ae423ea-c5df-477e-8141-805cdbc85213.jpeg' },
+      { name: 'Tanzwut', image_url: 'https://www.wacken.com/fileadmin/user_upload/bandimages/bands2023/tanzwut_2023.jpg' },
+      { name: 'The Hebridean Sheep', image_url: 'https://www.wacken.com/fileadmin/user_upload/The_Hebridean_Sheep.png' },
+      { name: 'UK Subs', image_url: 'https://www.wacken.com/fileadmin/user_upload/UK_Subs.png' },
+      { name: 'Vansind', image_url: 'https://www.wacken.com/fileadmin/user_upload/Vansind.png' },
+      { name: 'Varang Nord', image_url: 'https://www.wacken.com/fileadmin/user_upload/VarangNord.png' },
+      { name: 'Varg', image_url: 'https://www.wacken.com/fileadmin/user_upload/bandimages/bands2027/WOA27_Varg.jpg' },
+      { name: 'Wargasm', image_url: 'https://www.wacken.com/fileadmin/user_upload/Wargasm.png' },
+      { name: 'Witch Fever', image_url: 'https://www.wacken.com/fileadmin/user_upload/Witch_Fever.png' },
     ],
   },
   {
@@ -118,7 +160,7 @@ export const announcementFestivals2027: AnnouncementFestivalSeed[] = [
       'https://www.rockharz-festival.com/bands',
       'https://www.rockharz-festival.com/erste-bandwelle-fuer-das-rockharz-2027',
     ],
-    expectedBandCount: 29,
+    expectedBandCount: 50,
     bands: [
       { name: 'Accept', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/07/rhz2027_web_linkespalte_accept_v2a.jpg' },
       { name: 'Alestorm', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/07/rhz2027_web_linkespalte_alestorm_v1a.jpg' },
@@ -149,6 +191,27 @@ export const announcementFestivals2027: AnnouncementFestivalSeed[] = [
       { name: 'The Sisters of Mercy', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/07/rhz2027_web_linkespalte_thesistersofmercy_v1a.jpg' },
       { name: 'Stormseeker', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/07/rhz2027_web_linkespalte_stormseeker_v1a.jpg' },
       { name: 'Turbobier', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/07/rhz2027_web_linkespalte_turbobier_v1a.jpg' },
+      { name: 'Amon Amarth', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/10/rhz2027_web_linkespalte_amonamarth_v1a.jpg' },
+      { name: 'Angelus Apatrida', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/11/rhz2027_web_linkespalte_angelusapatrida_v1a.jpg' },
+      { name: 'Beast In Black', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/10/rhz2027_web_linkespalte_beastinblack_v1a.jpg' },
+      { name: 'Burning Witches', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/10/rhz2027_web_linkespalte_burningwitches_v1a.jpg' },
+      { name: 'Dropkick Murphys', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/11/rhz2027_web_linkespalte_dropkickmurphys_v1a.jpg' },
+      { name: 'Eluveitie', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/11/rhz2027_web_linkespalte_eluveitie_v1a.jpg' },
+      { name: 'Elvenking', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/10/rhz2027_web_linkespalte_elvenking_v1a.jpg' },
+      { name: 'Fear Factory', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/10/rhz2027_web_linkespalte_fearfactory_v1a.jpg' },
+      { name: 'Jayler', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/11/rhz2027_web_linkespalte_jayler_v1a.jpg' },
+      { name: 'Jinjer', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/10/rhz2027_web_linkespalte_jinjer_v1a.jpg' },
+      { name: 'Mixed Up Everything', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/10/rhz2027_web_linkespalte_mixedupeverything_v1a.jpg' },
+      { name: 'Motörizer', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/10/rhz2027_web_linkespalte_motorizer_v1a.jpg' },
+      { name: 'Myrath', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/10/rhz2027_web_linkespalte_myrath_v1a.jpg' },
+      { name: 'Neaera', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/11/rhz2027_web_linkespalte_neaera_v1a.jpg' },
+      { name: 'Orbit Culture', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/11/rhz2027_web_linkespalte_orbitculture_v1a.jpg' },
+      { name: 'Orden Ogan', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/11/rhz2027_web_linkespalte_ordenogan_v1a.jpg' },
+      { name: 'Our Promise', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/11/rhz2027_web_linkespalte_ourpromise_v1a.jpg' },
+      { name: 'Schattenmann', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/11/rhz2027_web_linkespalte_schattenmann_v1a.jpg' },
+      { name: 'Third Class Party', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/11/rhz2027_web_linkespalte_thirdclassparty_v1a.jpg' },
+      { name: 'Vanaheim', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/11/rhz2027_web_linkespalte_vanaheim_v1a.jpg' },
+      { name: 'Vulvarine', image_url: 'https://www.rockharz-festival.com/wp-content/uploads/2026/10/rhz2027_web_linkespalte_vulvarine_v1a.jpg' },
     ],
   },
   {
@@ -163,7 +226,7 @@ export const announcementFestivals2027: AnnouncementFestivalSeed[] = [
       'https://bangersopenair.com/lineup/',
       'https://bangersopenair.com/informacoes/',
     ],
-    expectedBandCount: 11,
+    expectedBandCount: 43,
     bands: [
       { name: 'Lacuna Coil', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/06/CARD-lacuna-coil.png' },
       { name: 'Quiet Riot', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/06/CARD-quiet-riot.png' },
@@ -176,6 +239,38 @@ export const announcementFestivals2027: AnnouncementFestivalSeed[] = [
       { name: 'Soilwork', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/08/CARD-soilwork.png' },
       { name: 'Metal Church', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/06/CARD-metal-church.png' },
       { name: 'Blaze Bayley', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/07/CARD-blaze-bayley.png' },
+      { name: 'Edguy', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-edguy.png' },
+      { name: 'Children Of Bodom', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-children-of-bodom.png' },
+      { name: 'HammerFall', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/09/CARD-hammerfall.png' },
+      { name: 'Beast In Black', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-beast-in-black.png' },
+      { name: 'Pain Of Salvation', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-pain-of-salvation.png' },
+      { name: 'John Bush', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-john-bush.png' },
+      { name: 'The Ocean', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-the-ocean.png' },
+      { name: 'Twilight Force', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-twilight-force.png' },
+      { name: 'The Other', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/09/CARD-the-other.png' },
+      { name: 'Mindflow', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-mindflow.png' },
+      { name: 'Rivetskull', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-rivetskull.png' },
+      { name: 'Allen Key', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-allen-key.png' },
+      { name: 'Rhegia', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-rhegia.png' },
+      { name: 'Phornax', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-phornax.png' },
+      { name: 'Paradise Inc', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-paradise-inc.png' },
+      { name: 'Madzilla LV', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-madzilla.png' },
+      { name: 'King Diamond', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-king-diamond.png' },
+      { name: 'Amon Amarth', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/modelo02-1080x1350-feed-4x5-21.png' },
+      { name: 'Emperor', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-emperor.png' },
+      { name: 'Imminence', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-imminence.png' },
+      { name: 'Edu Falaschi', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-edu-falaschi.png' },
+      { name: 'Enforcer', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/09/CARD-enforcer.png' },
+      { name: 'Angelus Apatrida', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-angelus-apatrida.png' },
+      { name: 'Claustrofobia', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/09/CARD-claustrofobia.png' },
+      { name: 'Tuatha de Danann', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/09/CARD-tuatha-de-danann.png' },
+      { name: 'Taurus', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/09/CARD-taurus.png' },
+      { name: 'Throw Me To The Wolves', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-throw-me-to-the-wolves.png' },
+      { name: 'Cultura Tres', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-cultura-tres.png' },
+      { name: 'Rygel', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-rygel.png' },
+      { name: 'Loss', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-loss.png' },
+      { name: 'Ynys Wydryn', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-ynys-wydryn.png' },
+      { name: 'Gargant', image_url: 'https://bangersopenair.com/wp-content/uploads/2026/11/CARD-gargant.png' },
     ],
   },
   {
@@ -290,9 +385,78 @@ export function buildAnnouncementBandRows(
   }));
 }
 
+export type ExistingAnnouncementBand = { id: string; name: string; image_url: string | null };
+
+export type AnnouncementSyncPlan = {
+  inserts: AnnouncementBandSeed[];
+  imageUpdates: { id: string; name: string; image_url: string }[];
+  /** DB Bands whose normalized name is absent from the seed. Never deleted; blocks apply. */
+  orphans: string[];
+  unchanged: number;
+};
+
+/**
+ * Additive plan for an existing Announcement Lineup. Matches by normalized name,
+ * so existing Band ids (and their picks) are kept. Never plans a delete.
+ */
+export function planAnnouncementSync(
+  existing: ExistingAnnouncementBand[],
+  seedBands: AnnouncementBandSeed[],
+): AnnouncementSyncPlan {
+  const byName = new Map(existing.map((row) => [normalizedName(row.name), row] as const));
+  const seedNames = new Set(seedBands.map((band) => normalizedName(band.name)));
+  const inserts: AnnouncementBandSeed[] = [];
+  const imageUpdates: AnnouncementSyncPlan['imageUpdates'] = [];
+  let unchanged = 0;
+
+  for (const band of seedBands) {
+    const row = byName.get(normalizedName(band.name));
+    if (!row) inserts.push(band);
+    else if (row.image_url !== band.image_url) {
+      imageUpdates.push({ id: row.id, name: row.name, image_url: band.image_url });
+    } else unchanged += 1;
+  }
+  const orphans = existing
+    .filter((row) => !seedNames.has(normalizedName(row.name)))
+    .map((row) => row.name);
+  return { inserts, imageUpdates, orphans, unchanged };
+}
+
 function argValue(flag: string, argv = process.argv): string | undefined {
   const index = argv.indexOf(flag);
   return index >= 0 ? argv[index + 1] : undefined;
+}
+
+function printSyncPlan(plan: AnnouncementSyncPlan) {
+  console.log(
+    `Plan: +${plan.inserts.length} insert, ${plan.imageUpdates.length} image patch, ` +
+      `${plan.unchanged} unchanged, ${plan.orphans.length} orphan (never deleted)`,
+  );
+  for (const band of plan.inserts) console.log(`  + ${band.name}`);
+  for (const update of plan.imageUpdates) console.log(`  ~ image ${update.name}`);
+  for (const name of plan.orphans) console.log(`  ! orphan ${name}`);
+}
+
+/** Read-only: diff the seed against the live Festival. Needs .env.local, writes nothing. */
+async function planFestival(festival: AnnouncementFestivalSeed) {
+  const { supabase, supabaseUrl } = createServiceClient();
+  console.log(`Target (read-only): ${supabaseUrl}`);
+  const { data: existingFestival, error } = await supabase
+    .from('festivals')
+    .select('id, features')
+    .eq('slug', festival.slug)
+    .maybeSingle();
+  if (error) throw new Error(`Festival lookup failed: ${error.message}`);
+  if (!existingFestival) {
+    console.log(`Festival not in DB yet: --apply would create it and insert ${festival.bands.length} Bands`);
+    return;
+  }
+  const { data: bands, error: bandsError } = await supabase
+    .from('bands')
+    .select('id, name, image_url')
+    .eq('festival_id', existingFestival.id);
+  if (bandsError) throw new Error(`Band lookup failed: ${bandsError.message}`);
+  printSyncPlan(planAnnouncementSync(bands ?? [], festival.bands));
 }
 
 async function applyFestival(festival: AnnouncementFestivalSeed) {
@@ -344,40 +508,46 @@ async function applyFestival(festival: AnnouncementFestivalSeed) {
   if (bandsError) throw new Error(`Band lookup failed: ${bandsError.message}`);
 
   if ((existingBands ?? []).length > 0) {
-    const expected = new Set(festival.bands.map((band) => normalizedName(band.name)));
-    const actual = new Set((existingBands ?? []).map((row) => normalizedName(row.name)));
-    const same =
-      existingBands?.length === festival.bands.length &&
-      expected.size === actual.size &&
-      [...expected].every((name) => actual.has(name));
-    if (!same) {
+    const plan = planAnnouncementSync(existingBands ?? [], festival.bands);
+    printSyncPlan(plan);
+    if (plan.orphans.length > 0) {
       throw new Error(
-        `Refusing to overwrite ${existingBands?.length ?? 0} existing Bands for ${festival.slug}. ` +
-          'Use the Phase 49 name-match lineup workflow for later changes.',
+        `Refusing ${festival.slug}: ${plan.orphans.length} existing Band(s) are not in the seed ` +
+          `(${plan.orphans.join(', ')}). This script never deletes Bands or picks; ` +
+          'reconcile the seed or remove them deliberately.',
       );
     }
-    let changed = 0;
-    const byName = new Map(
-      (existingBands ?? []).map((row) => [normalizedName(row.name), row] as const),
-    );
-    for (const band of festival.bands) {
-      const row = byName.get(normalizedName(band.name));
-      if (!row || row.image_url === band.image_url) continue;
-      const { error } = await supabase
-        .from('bands')
-        .update({ image_url: band.image_url })
-        .eq('id', row.id);
-      if (error) {
-        throw new Error(`image_url update failed for ${band.name}: ${error.message}`);
-      }
-      changed += 1;
-    }
-    if (changed === 0) {
-      console.log(`✓ Existing ${existingBands?.length ?? 0}-Band announcement lineup matches; images unchanged`);
+    if (plan.inserts.length === 0 && plan.imageUpdates.length === 0) {
+      console.log(`✓ Existing ${existingBands?.length ?? 0}-Band announcement lineup matches; nothing to do`);
       return;
     }
+    if (plan.inserts.length > 0) {
+      const { error } = await supabase
+        .from('bands')
+        .insert(buildAnnouncementBandRows(festivalId, plan.inserts));
+      if (error) throw new Error(`Band insert failed: ${error.message}`);
+    }
+    for (const update of plan.imageUpdates) {
+      const { error } = await supabase
+        .from('bands')
+        .update({ image_url: update.image_url })
+        .eq('id', update.id);
+      if (error) throw new Error(`image_url update failed for ${update.name}: ${error.message}`);
+    }
+    const { count, error: countError } = await supabase
+      .from('bands')
+      .select('id', { count: 'exact', head: true })
+      .eq('festival_id', festivalId);
+    if (countError) throw new Error(`Post-apply count failed: ${countError.message}`);
+    const expectedTotal = (existingBands ?? []).length + plan.inserts.length;
+    if (count !== expectedTotal) {
+      throw new Error(`Post-condition failed: expected ${expectedTotal} Bands, found ${count}`);
+    }
     await bumpCacheVersion(supabase, festivalId);
-    console.log(`✓ Patched image_url on ${changed} Bands and bumped cache_version`);
+    console.log(
+      `✓ Inserted ${plan.inserts.length} Bands, patched ${plan.imageUpdates.length} images ` +
+        `(now ${count}) and bumped cache_version`,
+    );
     return;
   }
 
@@ -420,10 +590,15 @@ export async function main(argv = process.argv) {
   console.log(`Bands:    ${festival.bands.length}`);
   console.log(`Images:   ${festival.bands.filter((band) => band.image_url).length}`);
   console.log('Era:      Announcement Lineup (running_order=false)');
-  console.log('Safety:   never deletes Bands; matching lineup patches image_url only');
+  console.log('Safety:   never deletes Bands; adds missing names (keeps ids/picks) and patches images');
+
+  if (argv.includes('--plan')) {
+    await planFestival(festival);
+    return;
+  }
 
   if (!argv.includes('--apply')) {
-    console.log('\nDry-run only. Re-run with --apply to create the catalog/lineup or patch images.');
+    console.log('\nDry-run only. Re-run with --plan (read-only DB diff) or --apply (create / add missing Bands / patch images).');
     return;
   }
 

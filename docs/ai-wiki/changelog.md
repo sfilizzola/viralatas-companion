@@ -4,6 +4,23 @@ All modifications to the AI-readable architectural wiki, discoveries, and correc
 
 ---
 
+## 2026-12-14 (Unphased — 2027 Announcement Lineup refresh)
+
+### Added
+- `planAnnouncementSync()` and `--plan` (read-only live-DB diff) in `supabase/seed/announcement-festivals-2027.ts`, with unit tests.
+
+### Changed
+- Wacken 2027 lineup 50 → 90 (`bandlist-concert.json`, all entries tagged to the 2027 festival), ROCKHARZ 2027 29 → 50 (official Bands page), Bangers Open Air 2027 11 → 43 (22 Saturday, 21 Sunday). No act was removed. Festival lineup wiki pages, seed rows and image URLs updated (all 93 new image URLs returned HTTP 200).
+- `seed:announcement-festivals-2027 --apply` on an existing Festival now inserts missing names and patches images instead of refusing on a name-set mismatch. Still refuses when the DB holds a Band absent from the seed.
+
+### Architectural Notes
+- The additive path matches by normalized name, so existing Band ids and picks survive; it never plans a delete. Post-condition: Band count must equal existing + inserts.
+- `lineup:check-official` and `seed:bands:sync` remain Wacken 2026 only; they do not cover 2027 Festivals.
+- Rockharz names come from the page's uppercase link titles (re-cased by hand); 32 Bangers names come from card link slugs and are unverified spellings.
+- Production `--apply` run 2026-12-14 for all three Festivals (+40 Wacken → 90, +21 Rockharz → 50, +32 Bangers → 43); follow-up `--plan` was empty for each.
+
+---
+
 ## 2026-09-05 (Unphased — Badge live-vest gating)
 
 ### Added
