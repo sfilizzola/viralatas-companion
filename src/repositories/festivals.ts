@@ -8,6 +8,7 @@ import {
   setActiveFestivalId,
 } from '../lib/db/festivals';
 import { supabase } from '../lib/supabase';
+import { isClosed } from '../lib/festivalClosure';
 import type { Festival, FestivalMembership } from '../types';
 import { announcementsRepository } from './announcements';
 import { bandsRepository } from './bands';
@@ -177,7 +178,39 @@ async function setActiveFestival(userId: string, festivalId: string): Promise<vo
   await loadActivePack(userId, festivalId);
 }
 
+/**
+ * Drop the local pack when the Active Festival has been closed. Only runs online and
+ * after offline queues flush (never drops queued writes). Returns true if purged.
+ * syncCoordinator is imported lazily: it imports the repositories index, which
+ * re-exports this module (import cycle otherwise).
+ */
+async function purgeIfActiveClosed(userId: string, catalog: Festival[]): Promise<boolean> {
+  const activeId = await getActiveFestivalId();
+  if (!activeId) return false;
+  const active = catalog.find((festival) => festival.id === activeId);
+  if (!active || !isClosed(active)) return false;
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return false;
+
+  try {
+    const { runReconnectSync } = await import('../lib/syncCoordinator');
+    await runReconnectSync(userId);
+  } catch {
+    return false;
+  }
+
+  await clearActiveFestivalPack();
+  await clearActiveFestivalId();
+  // Best-effort: local state is already cleared; hydrate reconciles a stale server id.
+  try {
+    await supabase.from('users').update({ active_festival_id: null }).eq('id', userId);
+  } catch {
+    // ignore
+  }
+  return true;
+}
+
 export const festivalsRepository = {
+  purgeIfActiveClosed,
   syncCatalog,
   setRunningOrder,
   closeFestival,

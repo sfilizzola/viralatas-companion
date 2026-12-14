@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => {
   const mockSingle = vi.fn();
   const mockFrom = vi.fn();
   const mockRpc = vi.fn();
+  const mockRunReconnectSync = vi.fn().mockResolvedValue(0);
 
   const mockClearActiveFestivalPack = vi.fn().mockResolvedValue(undefined);
   const mockSetActiveFestivalId = vi.fn().mockResolvedValue(undefined);
@@ -37,6 +38,7 @@ const mocks = vi.hoisted(() => {
     mockSingle,
     mockFrom,
     mockRpc,
+    mockRunReconnectSync,
     mockClearActiveFestivalPack,
     mockSetActiveFestivalId,
     mockSetActiveFestivalCacheVersion,
@@ -66,6 +68,10 @@ vi.mock('../lib/db/festivals', () => ({
   clearActiveFestivalId: mocks.mockClearActiveFestivalId,
   saveFestivalCatalog: mocks.mockSaveFestivalCatalog,
   saveFestivalMemberships: mocks.mockSaveFestivalMemberships,
+}));
+
+vi.mock('../lib/syncCoordinator', () => ({
+  runReconnectSync: mocks.mockRunReconnectSync,
 }));
 
 vi.mock('../repositories/bands', () => ({
@@ -519,5 +525,84 @@ describe('festivalsRepository.setActiveFestival (closed)', () => {
       festivalsRepository.setActiveFestival(USER_ID, FESTIVAL_ID),
     ).rejects.toThrow('Festival is closed');
     expect(mocks.mockSetActiveFestivalId).not.toHaveBeenCalled();
+  });
+});
+
+describe('festivalsRepository.purgeIfActiveClosed', () => {
+  const CLOSED: Festival = { ...FESTIVAL, closed_at: '2026-09-01T00:00:00Z' };
+  let userUpdateEq: ReturnType<typeof vi.fn>;
+  let order: string[];
+
+  beforeEach(() => {
+    order = [];
+    mocks.mockRunReconnectSync.mockReset();
+    mocks.mockRunReconnectSync.mockImplementation(async () => {
+      order.push('sync');
+      return 0;
+    });
+    mocks.mockClearActiveFestivalPack.mockImplementation(async () => {
+      order.push('pack');
+    });
+    mocks.mockClearActiveFestivalId.mockImplementation(async () => {
+      order.push('id');
+    });
+    userUpdateEq = vi.fn().mockResolvedValue({ error: null });
+    mocks.mockFrom.mockImplementation((table: string) => ({
+      update: vi.fn((payload: unknown) => {
+        order.push(`update:${table}:${JSON.stringify(payload)}`);
+        return { eq: userUpdateEq };
+      }),
+      delete: vi.fn(() => {
+        order.push(`delete:${table}`);
+        return { eq: vi.fn() };
+      }),
+    }));
+    Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
+  });
+
+  it('returns false when no active festival', async () => {
+    mocks.mockGetActiveFestivalId.mockResolvedValue(null);
+    expect(await festivalsRepository.purgeIfActiveClosed(USER_ID, [CLOSED])).toBe(false);
+    expect(mocks.mockClearActiveFestivalPack).not.toHaveBeenCalled();
+  });
+
+  it('returns false when active id is not in the catalog', async () => {
+    mocks.mockGetActiveFestivalId.mockResolvedValue('other');
+    expect(await festivalsRepository.purgeIfActiveClosed(USER_ID, [CLOSED])).toBe(false);
+    expect(mocks.mockClearActiveFestivalPack).not.toHaveBeenCalled();
+  });
+
+  it('returns false when active festival is open', async () => {
+    mocks.mockGetActiveFestivalId.mockResolvedValue(FESTIVAL_ID);
+    expect(await festivalsRepository.purgeIfActiveClosed(USER_ID, [FESTIVAL])).toBe(false);
+    expect(mocks.mockRunReconnectSync).not.toHaveBeenCalled();
+    expect(mocks.mockClearActiveFestivalPack).not.toHaveBeenCalled();
+  });
+
+  it('flushes queues first, then clears pack/id and server active id; keeps memberships', async () => {
+    mocks.mockGetActiveFestivalId.mockResolvedValue(FESTIVAL_ID);
+    expect(await festivalsRepository.purgeIfActiveClosed(USER_ID, [CLOSED])).toBe(true);
+    expect(mocks.mockRunReconnectSync).toHaveBeenCalledWith(USER_ID);
+    expect(order.slice(0, 3)).toEqual(['sync', 'pack', 'id']);
+    expect(order).toContain('update:users:{"active_festival_id":null}');
+    expect(userUpdateEq).toHaveBeenCalledWith('id', USER_ID);
+    expect(order.some((o) => o.includes('festival_memberships'))).toBe(false);
+  });
+
+  it('returns false and clears nothing when offline', async () => {
+    mocks.mockGetActiveFestivalId.mockResolvedValue(FESTIVAL_ID);
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+    expect(await festivalsRepository.purgeIfActiveClosed(USER_ID, [CLOSED])).toBe(false);
+    expect(mocks.mockRunReconnectSync).not.toHaveBeenCalled();
+    expect(mocks.mockClearActiveFestivalPack).not.toHaveBeenCalled();
+    expect(mocks.mockClearActiveFestivalId).not.toHaveBeenCalled();
+  });
+
+  it('returns false and clears nothing when the flush throws', async () => {
+    mocks.mockGetActiveFestivalId.mockResolvedValue(FESTIVAL_ID);
+    mocks.mockRunReconnectSync.mockRejectedValue(new Error('boom'));
+    expect(await festivalsRepository.purgeIfActiveClosed(USER_ID, [CLOSED])).toBe(false);
+    expect(mocks.mockClearActiveFestivalPack).not.toHaveBeenCalled();
+    expect(mocks.mockClearActiveFestivalId).not.toHaveBeenCalled();
   });
 });
