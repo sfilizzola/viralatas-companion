@@ -596,4 +596,6 @@ createOptimisticQueue(storage, {
 
 On flush: load IDB queue → `buildFlushBatches()` → `syncOne()` per batch → remove all IDs in batch on success. Failed batches stay queued for next reconnect.
 
-**Last updated:** 2026-09-04 — Phase 49: `checkAndApplyCacheVersion` calls `syncCatalog` before pack reload.
+**Badge history store (v16):** `user_badge_history` is keyed `[user_id, festival_slug, slug]`; `replaceUserBadgeHistory` deletes the user's rows by that key and re-puts normalised rows. On upgrade from DB < 16 the store is dropped and recreated, then refilled from Supabase on the next online profile sync (no offline queue; archive is read-only on the client).
+
+**Last updated:** 2026-12-14 — Badge history redesign (Festival-keyed history, vest wall).

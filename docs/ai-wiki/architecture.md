@@ -41,7 +41,7 @@ Document the 4-layer React architecture, offline-first patterns, realtime mechan
 - `src/components/PlaylistLaunchButton.tsx` — Setlist deep-link strip (Phase 22)
 - `src/components/profile/MoshSplitSection.tsx` — MoshSplit balance section (Phase 23 Part 2 — real API via Vercel proxy)
 - `src/components/BadgesDisplay.tsx` — Vest-stack patches UI (presentation)
-- `src/components/BadgeHistorySection.tsx` — Previously Achieved archive (U2 layout)
+- `src/components/BadgeHistorySection.tsx` — Previously Achieved archive (collapsed header + peek strip, Festival chips, vest wall); helpers in `src/services/badges/historyGroups.ts`
 - `src/contexts/BadgesEnabledContext.tsx` — App-wide `badges_enabled` state; false/fail-hidden reads, confirmed-value setter, protected refresh
 - `src/lib/featureFlags.ts`, `src/lib/appSettings.ts` — Global `app_settings` access and per-flag failure defaults
 - `src/components/profile/ConsolidateBadgesSection.tsx` — Godlike year consolidation panel
@@ -286,7 +286,7 @@ emitPicksChanged();               // Components re-render
 
 Public import path remains `src/lib/db.ts` (thin re-export shim). Domain modules live under `src/lib/db/` (`connection`, `session`, `catalog`, `picks`, `presence`, `announcements`, `missed`, `config`, `duck`, `badgeHistory`, `meta`, `events`, `types`).
 
-**Version**: 14 (incremented on schema changes — Phase 45 adds `camp_location`; v14 also fixes `getDB()` reopen when stores are missing at same on-disk version)
+**Version**: 16 (incremented on schema changes — Phase 45 adds `camp_location`; v14 fixes `getDB()` reopen when stores are missing at same on-disk version; v16 re-keys `user_badge_history` to `[user_id, festival_slug, slug]`, dropping and recreating that store on upgrade)
 
 **Object Stores** (collections):
 
@@ -303,7 +303,7 @@ Public import path remains `src/lib/db.ts` (thin re-export shim). Domain modules
 | `pending_announcements` | announcement.id | Announcements posted offline |
 | `user_missed_bands` | [user_id, band_id] | Bands user marked as "didn't watch" |
 | `offline_missed_bands` | uuid | Missed marks made offline |
-| `user_badge_history` | id (uuid) | Frozen year-badge archive per user (Phase 29) |
+| `user_badge_history` | [user_id, festival_slug, slug] | Frozen year-badge archive per user, one row per Festival (Phase 29; re-keyed in v16) |
 | `metal_place_config` | string `'current'` | Festival day/time for Metal Place |
 | `live_band_test_config` | string `'current'` | Test override for live band (godlike) |
 | `camp_location` | string `'current'` | Shared campground GPS `{ lat, lng }` (Phase 45); synced from `app_settings` |
@@ -565,7 +565,7 @@ INSERT into user_picks
 
 ### Badge archive flow (Phase 29)
 
-After Wacken ends, godlike runs **Consolidar badges YYYY** → `consolidate-year-badges` Edge Function evaluates each non-test user's earned year-badges and upserts frozen rows into `public.user_badge_history` (`image_path`, `label_key` snapshotted at consolidate time).
+After Wacken ends, godlike runs **Consolidar badges YYYY** → `consolidate-year-badges` Edge Function evaluates each non-test user's earned year-badges and upserts frozen rows into `public.user_badge_history` (`image_path`, `label_key`, `festival_slug`, `festival_name` snapshotted at consolidate time; the optional `festivalSlug` request field is a label only until Phase 52).
 
 ```
 /profile mount
@@ -575,7 +575,7 @@ useUserBadgeHistory ──► badgeHistoryRepository.loadLocal()  [IDB first]
     │
     └─ if online ──► syncFromRemote() ──► replaceUserBadgeHistory() ──► BADGE_HISTORY_CHANGED_EVENT
                               │
-BadgeHistorySection ◄─────────┘  (hidden when empty; U2 flat grid by festival_year desc)
+BadgeHistorySection ◄─────────┘  (hidden when empty; collapsed by default; vest wall grouped by festival_slug, newest first)
 
 Global badges_enabled ── true ──► BadgesDisplay
                               └─ isLiveVestBadge() → evergreen only (year == null)
@@ -717,4 +717,4 @@ for (const { all, last } of groups.values()) {
 
 ---
 
-**Last updated:** 2026-09-05 — Unphased global badge gate and evergreen-only live-vest flow.
+**Last updated:** 2026-12-14 — Badge history redesign (Festival-keyed history, vest wall).

@@ -60,7 +60,7 @@ CREATE TABLE public.festivals (
 - **Ops create/update:** `npm run seed:festival` — see [add-festival-ops.md](add-festival-ops.md)
 
 **Closing (migration `20261214000000_festival_closed_at.sql`)**: adds `festivals.closed_at timestamptz` (null = open). The column GRANT is unchanged (`features`, `cache_version` only), so clients cannot write it; two `SECURITY DEFINER` RPCs (`EXECUTE` granted to `authenticated`, revoked from public) own it:
-- `close_festival(p_festival_id uuid)` — godlike only. Idempotent (`closed_at = coalesce(closed_at, now())`). Errors: `not_godlike` (42501), `festival_not_found` (P0002), `festival_not_ended` (P0001, `ends_at` not past), `badges_not_consolidated` (P0001). **Temporary guard until Phase 52:** requires `slug = 'wacken-' || <ends_at year in festival timezone>` and ≥1 `user_badge_history` row for that `festival_year`; Phase 52 (multi-festival badges) replaces it.
+- `close_festival(p_festival_id uuid)` — godlike only. Idempotent (`closed_at = coalesce(closed_at, now())`). Errors: `not_godlike` (42501), `festival_not_found` (P0002), `festival_not_ended` (P0001, `ends_at` not past), `badges_not_consolidated` (P0001). **Temporary guard until Phase 52:** requires `slug = 'wacken-' || <ends_at year in festival timezone>` and ≥1 `user_badge_history` row with `festival_slug = festivals.slug` (migration `20261214000100`); Phase 52 (multi-festival badges) replaces it.
 - `reopen_festival(p_festival_id uuid)` — godlike only (`not_godlike`); sets `closed_at = null`.
 - `festival_memberships_insert_own` now also requires the Festival to have `closed_at is null` (nobody can Join a closed Festival).
 - `festivals_select_authenticated` is **unchanged on purpose**: closed rows stay readable so a client can see `closed_at` and purge. A hidden row would be indistinguishable from "offline" and give no reliable purge signal. Hiding from the list is client-side (`src/lib/festivalClosure.ts`). Existing memberships stay.
@@ -551,13 +551,17 @@ CREATE TABLE public.user_badge_history (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   festival_year integer NOT NULL,
+  festival_slug text NOT NULL,   -- the Festival's own slug, e.g. 'wacken-2026'
+  festival_name text NOT NULL,   -- display label, e.g. 'Wacken Open Air 2026'
   slug text NOT NULL,
   image_path text NOT NULL,
   label_key text NOT NULL,
   consolidated_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (user_id, festival_year, slug)
+  UNIQUE (user_id, festival_slug, slug)   -- user_badge_history_unique_festival
 );
 ```
+
+**Migration `20261214000100_badge_history_festival.sql` (NOT applied; the user applies it, never an agent):** adds `festival_slug` / `festival_name` as nullable, backfills `wacken-<year>` / `Wacken <year>`, sets both `NOT NULL` (no defaults), drops `user_badge_history_unique` and adds `user_badge_history_unique_festival`, and recreates `close_festival` with the slug-based guard. `consolidate-year-badges` writes the new columns, so deploy the migration before the function. `festival_slug` is a label only: scoring stays year-based until Phase 52.
 
 **Semantics**: One row per earned year-badge at consolidate time. `image_path` and `label_key` are frozen from `BadgeConfig` (P1 — PNGs never overwritten).
 
@@ -880,4 +884,4 @@ npm run festival:reset -- --with-bands --force
 
 ---
 
-**Last updated:** 2026-09-05 — Unphased badge live-vest flag schema and propagation.
+**Last updated:** 2026-12-14 — Badge history redesign (Festival-keyed history, vest wall).

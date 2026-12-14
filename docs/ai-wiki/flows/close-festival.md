@@ -39,9 +39,9 @@ client hydrate -> syncCatalog -> closed Active? -> flush queue -> 0 pending? -> 
 - Join on a closed Festival: blocked by the membership insert policy; `setActiveFestival` throws `Festival is closed`.
 - The `festivals` SELECT policy is deliberately unchanged: clients need `closed_at` to purge.
 - Closing twice keeps the original `closed_at`.
-- **Temporary guard:** only `wacken-<end year>` with `user_badge_history` rows for that year can be closed. Phase 52 (multi-festival badges) replaces this.
+- **Temporary guard:** only `wacken-<end year>` with `user_badge_history` rows whose `festival_slug` equals the Festival slug can be closed (migration `20261214000100`, not applied until the user runs it). Phase 52 (multi-festival badges) replaces this.
 - **Known limitation:** a permanently server-rejected queued item keeps the pending count above 0, so the purge never completes (no dead-letter policy yet).
-- Badges: `user_badge_history` / `BadgeHistorySection` are untouched.
+- Badges: `user_badge_history` / `BadgeHistorySection` are untouched by closing (the guard only reads history rows).
 
 ## Important Hooks / Services / Repositories
 `festivalsRepository`, `useActiveFestival()` (`catalog`, `closedCatalog`), `syncCoordinator.runReconnectSync`.

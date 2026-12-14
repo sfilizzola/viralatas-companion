@@ -2732,7 +2732,7 @@
 <body>
 <script type="application/json" id="ds-manifest">
 {
-  "version": "3.16",
+  "version": "3.17",
   "file": "public/vira-lata-ds.html",
   "note": "Agent table of contents. Read this first to navigate the file. Anchors and section numbers are STABLE and referenced across docs/code — never renumber. Keep this manifest in sync when adding/renaming a section, token, or component.",
   "sections": [
@@ -2774,7 +2774,7 @@
     { "name": "BandDetailModal",       "sectionId": "components" },
     { "name": "AlertBanner",           "sectionId": "components" },
     { "name": "BadgesDisplay",         "sectionId": "components", "note": "Global app_settings.badges_enabled gate; evergreen BadgeConfig rows only" },
-    { "name": "BadgeHistorySection",   "sectionId": "components", "note": "Previously Achieved archive; independent of live-vest flag" },
+    { "name": "BadgeHistorySection",   "sectionId": "components", "note": "Previously Achieved archive (collapsed header + peek strip, Festival chip row, vest wall, Festival dividers); independent of live-vest flag" },
     { "name": "TestBadgeSection",      "sectionId": "components", "note": "Godlike full-registry browser and archive-year preview" },
     { "name": "AnnouncementCard",      "sectionId": "components" },
     { "name": "ReactionBar",           "sectionId": "components" },
@@ -4739,7 +4739,7 @@
         </div>
 
       <div class="subhead">Previously Achieved + Consolidation <span class="mono-11">Phase 29 · U2</span></div>
-        <p><strong>Previously Achieved</strong> (<code>BadgeHistorySection.tsx</code>) — collapsible archive on <code>/profile</code>, independent of <code>badges_enabled</code> and hidden only when IndexedDB history is empty. Locked U2 implementation: flat 4×48 px grid per year (no denim vest shell), Oswald <em>Achieved in Wacken {year}</em> headings, mono section title, muted patch opacity. Tap → overlay <code>BadgeDetailModal</code> (M2: label + year chip only; no description; no zoom).</p>
+        <p><strong>Previously Achieved</strong> (<code>BadgeHistorySection.tsx</code>) — archive on <code>/profile</code>, independent of <code>badges_enabled</code> and hidden only when IndexedDB history is empty. <strong>Collapsed by default</strong>: header shows title + total count, a <em>N festivals</em> summary and an overlapping peek strip of up to 5 patches. Expanded: a <strong>vest wall</strong> (auto-fill grid of 48 px patches, newest Festival first) with a sticky Festival chip row (only when more than one Festival). Chip <em>All</em> shows the whole wall with Festival dividers; a Festival chip filters to that Festival without dividers. Tap a patch → overlay <code>BadgeDetailModal</code> (label + year chip + Festival label; no description; no zoom). Sourced from <code>festival_slug</code> / <code>festival_name</code> on each history row.</p>
         <p><strong>Live vest filter</strong> — <code>isLiveVestBadge()</code> accepts evergreen rows only (<code>year == null</code>). Retained 2026 registry rows remain available for archive/consolidation evaluation but are not live. There is no live/archive duplicate interval.</p>
         <p><strong>Godlike consolidate</strong> (<code>ConsolidateBadgesSection</code>) — year selector, force checkbox, gate until <code>isFestivalEnded()</code>, confirm modal, inline result. <code>getCurrentFestivalYear()</code> remains the registry maximum (currently 2026) for consolidate/test defaults; it has no live-filter role. <strong>Archive preview (dev)</strong> — <code>TestBadgeSection</code> selects that archive year with <code>filterFestivalYearBadges()</code> and seeds local IDB without Supabase, independently of <code>isLiveVestBadge()</code>.</p>
         <table class="dstbl">
@@ -4750,68 +4750,63 @@
             </tr>
           </thead>
           <tbody class="c-888">
-            <tr><td class="dstbl-cell">Section shell</td><td class="dstbl-cell">max-width 400 px · centered · opacity ~0.94 · no bordered collapsible card</td></tr>
-            <tr><td class="dstbl-cell">Header</td><td class="dstbl-cell">Mono 10 px title + count · chevron + expand/collapse hint</td></tr>
-            <tr><td class="dstbl-cell">Year heading</td><td class="dstbl-cell">Oswald 14 px uppercase · localized <em>Achieved in Wacken {year}</em></td></tr>
-            <tr><td class="dstbl-cell">Grid</td><td class="dstbl-cell"><code>repeat(4, 48px)</code> · gap 10 px · frozen <code>image_path</code></td></tr>
-            <tr><td class="dstbl-cell">Patch</td><td class="dstbl-cell">48 px · opacity 0.88 → 1 hover · archive historical year chip (red enamel diamond, 24 px, scaled from 29 px @ 58 px)</td></tr>
+            <tr><td class="dstbl-cell">Section shell</td><td class="dstbl-cell"><code>.section</code> max-width 400 px · centered · padding <code>--s-4</code> <code>--s-4</code> <code>--s-2</code></td></tr>
+            <tr><td class="dstbl-cell">Header (<code>.headerBtn</code>)</td><td class="dstbl-cell">Whole row is the toggle · min-height 44 px · mono 10 px title + count · mono 9 px faint <em>N festivals</em> line · <code>aria-expanded</code> · chevron rotates 180° when open</td></tr>
+            <tr><td class="dstbl-cell">Peek strip (<code>.peek</code>)</td><td class="dstbl-cell">Up to 5 thumbnails, 24 px circles, overlap <code>margin-left: -8px</code> · decorative (<code>aria-hidden</code>) · shown in both states</td></tr>
+            <tr><td class="dstbl-cell">Chip row (<code>.chipRow</code>)</td><td class="dstbl-cell">Rendered only when &gt; 1 Festival · sticky <code>top: 0</code> · own horizontal scroll, scrollbar hidden · <code>--bg</code> backdrop · chips are 44 px hit areas</td></tr>
+            <tr><td class="dstbl-cell">Chip face (<code>.chipFace</code>)</td><td class="dstbl-cell">Pill <code>--r-pill</code> · <code>--bg-elevated</code> · <code>--border</code> · mono 10 px uppercase · max-width 160 px, name ellipsis · count in <code>--text-faint</code> · active (<code>aria-pressed</code>): <code>--accent</code> border, <code>--text</code> color</td></tr>
+            <tr><td class="dstbl-cell">Wall (<code>.wall</code>)</td><td class="dstbl-cell"><code>repeat(auto-fill, minmax(56px, 1fr))</code> · gap <code>--s-1</code> · 48 px patches (56 px hit area) · <code>isolation: isolate</code> keeps patch year chips below the sticky chip row</td></tr>
+            <tr><td class="dstbl-cell">Festival divider (<code>.divider</code>)</td><td class="dstbl-cell">Full-width <code>h3</code> · mono 9 px uppercase · <code>--text-faint</code> · 1 px <code>--border</code> hairline after the label · only in the All view</td></tr>
           </tbody>
         </table>
         <div class="component-demo cdemo--history">
           <style>
-            .ds-bh-section { width:100%; max-width:360px; opacity:.94; }
-            .ds-bh-header { display:flex; align-items:center; justify-content:space-between; width:100%; margin-bottom:10px; }
-            .ds-bh-title { font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#e8e8e8; }
-            .ds-bh-count { font-weight:400; color:#888; margin-left:6px; }
-            .ds-bh-hint { font-family:'JetBrains Mono',monospace; font-size:9px; color:#555; text-transform:lowercase; margin-right:8px; }
-            .ds-bh-year { font-family:Oswald,sans-serif; font-size:14px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:#888; margin:12px 0 8px; }
-            .ds-bh-year:first-of-type { margin-top:0; }
-            .ds-bh-grid { display:grid; grid-template-columns:repeat(4,48px); gap:10px; padding:4px 0 12px; }
-            .ds-bh-patch { position:relative; width:48px; height:48px; border-radius:6px; opacity:.88; }
-            .ds-bh-patch-wrap { position:relative; display:inline-flex; line-height:0; }
-            .ds-bh-patch img, .ds-bh-patch .ds-bd-patch { width:48px; height:48px; border-radius:50%; }
-            .ds-bh-chip {
-              position:absolute; bottom:-2px; right:-2px; width:24px; height:24px;
-              clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%);
-              display:flex; align-items:center; justify-content:center;
-              font-family:'JetBrains Mono',monospace; font-size:9px; font-weight:700; color:#fff; line-height:1;
-              background:linear-gradient(145deg,#d93025 0%,#b32020 60%,#7a1010 100%);
-              filter:drop-shadow(0 2px 4px rgba(0,0,0,.9)); z-index:1;
-            }
-            .ds-bh-chip::after {
-              content:''; position:absolute; inset:0;
-              background:linear-gradient(150deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,.08) 45%,rgba(255,255,255,0) 70%);
-            }
+            .ds-bh-section { width:100%; max-width:360px; }
+            .ds-bh-header { display:flex; align-items:center; gap:12px; width:100%; min-height:44px; }
+            .ds-bh-htext { display:flex; flex-direction:column; gap:2px; flex:1 1 auto; min-width:0; }
+            .ds-bh-title { font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--text-muted); }
+            .ds-bh-count { font-weight:400; margin-left:6px; letter-spacing:.05em; }
+            .ds-bh-fcount { font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-faint); }
+            .ds-bh-peek { display:flex; align-items:center; flex-shrink:0; }
+            .ds-bh-peek span { width:24px; height:24px; border-radius:50%; background:var(--bg-elevated); border:1px solid var(--border-strong); display:block; }
+            .ds-bh-peek span + span { margin-left:-8px; }
+            .ds-bh-chev { width:20px; height:20px; color:var(--text-muted); display:inline-flex; align-items:center; justify-content:center; }
+            .ds-bh-chips { display:flex; gap:4px; overflow-x:auto; background:var(--bg); margin-top:8px; }
+            .ds-bh-chip2 { display:inline-flex; align-items:center; gap:6px; flex-shrink:0; padding:6px 10px; border-radius:var(--r-pill); border:1px solid var(--border); background:var(--bg-elevated); color:var(--text-muted); font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; line-height:1; }
+            .ds-bh-chip2 i { font-style:normal; font-weight:400; color:var(--text-faint); }
+            .ds-bh-chip2.on { border-color:var(--accent); color:var(--text); }
+            .ds-bh-chip2.on i { color:var(--text-muted); }
+            .ds-bh-wall { display:grid; grid-template-columns:repeat(auto-fill,minmax(56px,1fr)); gap:4px; justify-items:center; padding:8px 0 12px; }
+            .ds-bh-div { grid-column:1 / -1; justify-self:stretch; display:flex; align-items:center; gap:8px; margin:8px 0 0; font-family:'JetBrains Mono',monospace; font-size:9px; font-weight:400; letter-spacing:.12em; text-transform:uppercase; color:var(--text-faint); line-height:1; }
+            .ds-bh-div:first-child { margin-top:0; }
+            .ds-bh-div::after { content:''; flex:1 1 auto; height:1px; background:var(--border); }
+            .ds-bh-wall .ds-bd-patch { width:48px; height:48px; border-radius:50%; }
           </style>
           <div class="ds-bh-section">
             <div class="ds-bh-header">
-              <span class="ds-bh-title">Conquistas Anteriores<span class="ds-bh-count">· 11</span></span>
-              <span><span class="ds-bh-hint">recolher</span><span class="c-888">▾</span></span>
+              <span class="ds-bh-htext">
+                <span class="ds-bh-title">Previously Achieved<span class="ds-bh-count">· 13</span></span>
+                <span class="ds-bh-fcount">2 festivals</span>
+              </span>
+              <span class="ds-bh-peek"><span></span><span></span><span></span><span></span><span></span></span>
+              <span class="ds-bh-chev">▾</span>
             </div>
-            <div class="ds-bh-year">Achieved in Wacken 2027</div>
-            <div class="ds-bh-grid">
-              <div class="ds-bh-patch"><span class="ds-bh-patch-wrap"><div class="ds-bd-patch"></div><span class="ds-bh-chip">'27</span></span></div>
-              <div class="ds-bh-patch"><span class="ds-bh-patch-wrap"><div class="ds-bd-patch"></div><span class="ds-bh-chip">'27</span></span></div>
-              <div class="ds-bh-patch"><span class="ds-bh-patch-wrap"><div class="ds-bd-patch"></div><span class="ds-bh-chip">'27</span></span></div>
-              <div class="ds-bh-patch"><span class="ds-bh-patch-wrap"><div class="ds-bd-patch"></div><span class="ds-bh-chip">'27</span></span></div>
-              <div class="ds-bh-patch"><span class="ds-bh-patch-wrap"><div class="ds-bd-patch"></div><span class="ds-bh-chip">'27</span></span></div>
+            <div class="ds-bh-chips">
+              <span class="ds-bh-chip2 on">All <i>13</i></span>
+              <span class="ds-bh-chip2">Hellfest 2027 <i>5</i></span>
+              <span class="ds-bh-chip2">Wacken Open Air 2026 <i>8</i></span>
             </div>
-            <div class="ds-bh-year">Achieved in Wacken 2026</div>
-            <div class="ds-bh-grid">
-              <div class="ds-bh-patch"><span class="ds-bh-patch-wrap"><div class="ds-bd-patch"></div><span class="ds-bh-chip">'26</span></span></div>
-              <div class="ds-bh-patch"><span class="ds-bh-patch-wrap"><div class="ds-bd-patch"></div><span class="ds-bh-chip">'26</span></span></div>
-              <div class="ds-bh-patch"><span class="ds-bh-patch-wrap"><div class="ds-bd-patch"></div><span class="ds-bh-chip">'26</span></span></div>
-              <div class="ds-bh-patch"><span class="ds-bh-patch-wrap"><div class="ds-bd-patch"></div><span class="ds-bh-chip">'26</span></span></div>
-              <div class="ds-bh-patch"><span class="ds-bh-patch-wrap"><div class="ds-bd-patch"></div><span class="ds-bh-chip">'26</span></span></div>
-              <div class="ds-bh-patch"><span class="ds-bh-patch-wrap"><div class="ds-bd-patch"></div><span class="ds-bh-chip">'26</span></span></div>
-              <div class="ds-bh-patch"><span class="ds-bh-patch-wrap"><div class="ds-bd-patch"></div><span class="ds-bh-chip">'26</span></span></div>
-              <div class="ds-bh-patch"><span class="ds-bh-patch-wrap"><div class="ds-bd-patch"></div><span class="ds-bh-chip">'26</span></span></div>
+            <div class="ds-bh-wall">
+              <h3 class="ds-bh-div">Hellfest 2027</h3>
+              <div class="ds-bd-patch"></div><div class="ds-bd-patch"></div><div class="ds-bd-patch"></div><div class="ds-bd-patch"></div><div class="ds-bd-patch"></div>
+              <h3 class="ds-bh-div">Wacken Open Air 2026</h3>
+              <div class="ds-bd-patch"></div><div class="ds-bd-patch"></div><div class="ds-bd-patch"></div><div class="ds-bd-patch"></div><div class="ds-bd-patch"></div><div class="ds-bd-patch"></div><div class="ds-bd-patch"></div><div class="ds-bd-patch"></div>
             </div>
-            <p class="cap-note-c">U2 multi-year demo — flat grid scales linearly; no mini-vest per year (U3 rejected).</p>
+            <p class="cap-note-c">Expanded, All view. Collapsed state shows only the header row. Selecting a Festival chip drops the dividers and shows that Festival's patches only.</p>
           </div>
           <div class="bh-aside">
             <strong class="bh-aside-h">vs live vest</strong>
-            Live patches use <code>.vestStack</code> denim shell + chaotic scatter or neat row. Archive deliberately skips <code>data-bg</code> — quieter trophy shelf so the live vest above stays the hero.
+            Live patches use <code>.vestStack</code> denim shell + chaotic scatter or neat row. The archive skips <code>data-bg</code>: a quieter wall so the live vest above stays the hero. Two Festivals with the same display name get their slug appended on the chip.
           </div>
         </div>
 
@@ -7540,6 +7535,12 @@ buildStageScheduleSnapshot(bands: Band[], now: Date): StageScheduleEntry[]
     </div>
 
     <div style="display:flex;flex-direction:column;gap:var(--s-6)">
+      <div style="border-left:2px solid var(--accent);padding-left:var(--s-4);margin-bottom:var(--s-4)">
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:var(--s-2)">v3.17 — Badge history wall · Dec 14 2026</div>
+        <ul style="font-size:13px;color:var(--text-muted);line-height:1.7;list-style:disc inside">
+          <li><b>§04 Previously Achieved</b> — rebuilt as a collapsed-by-default header (title, count, <em>N festivals</em>, peek strip), a sticky Festival chip row (only with &gt; 1 Festival), a vest wall (newest Festival first) and Festival dividers in the All view. Replaces the per-year <em>Achieved in Wacken {year}</em> grids. Manifest <code>BadgeHistorySection</code> note updated; no section numbers or anchors changed.</li>
+        </ul>
+      </div>
       <div style="border-left:2px solid var(--accent);padding-left:var(--s-4);margin-bottom:var(--s-4)">
         <div style="font-family:var(--font-mono);font-size:10px;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:var(--s-2)">v3.16 — Close festival admin section · Dec 14 2026</div>
         <ul style="font-size:13px;color:var(--text-muted);line-height:1.7;list-style:disc inside">

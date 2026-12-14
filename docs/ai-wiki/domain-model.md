@@ -108,7 +108,7 @@ type Festival = {
 3. New accounts after cutover start with **no** memberships — Join from `/festivals`
 4. **Closing** (godlike, Profile admin): after a Festival has ended and its badges are consolidated, godlike closes it (`closed_at = now()`). The client filters closed Festivals out of the `/festivals` catalog (`catalog`; godlike sees them in `closedCatalog`), cannot Join or Activate them, and purges the local pack of a closed Active Festival (flush queued writes first). Server rows (bands, picks, announcements, memberships) are **not** deleted. Godlike can **reopen** (`closed_at = null`); clients re-see it and can Join/Activate again, rebuilding the pack from the server.
 5. **Badges are untouched by closing.** `user_badge_history` (UserBadgeHistory), its IDB store and `BadgeHistorySection` live outside the Active Festival pack and keep showing on `/profile`.
-6. **Temporary guard (until Phase 52):** `close_festival` only allows a Festival whose slug is `wacken-<end year>` and that has `user_badge_history` rows for that year, because consolidation is year-based and Wacken-only today. Phase 52 (multi-festival badges) replaces this slug check with a per-Festival consolidation check. Flow: [flows/close-festival.md](flows/close-festival.md).
+6. **Temporary guard (until Phase 52):** `close_festival` only allows a Festival whose slug is `wacken-<end year>` and that has `user_badge_history` rows with `festival_slug` equal to the Festival slug, because consolidation is year-based and Wacken-only today. Phase 52 (multi-festival badges) replaces this slug check with a per-Festival consolidation check. Flow: [flows/close-festival.md](flows/close-festival.md).
 
 ---
 
@@ -734,6 +734,8 @@ type UserBadgeHistoryRow = {
   id: string;                  // uuid
   user_id: string;             // uuid FK → users
   festival_year: number;       // e.g. 2026
+  festival_slug: string;       // Festival's own slug, e.g. 'wacken-2026' (label only until Phase 52)
+  festival_name: string;       // display label, e.g. 'Wacken Open Air 2026'
   slug: string;                // badge registry slug
   image_path: string;          // frozen at consolidate time (P1 asset immutability)
   label_key: string;           // frozen i18n key at consolidate time
@@ -742,7 +744,8 @@ type UserBadgeHistoryRow = {
 ```
 
 **Invariants:**
-- `UNIQUE (user_id, festival_year, slug)` — idempotent re-consolidation
+- `UNIQUE (user_id, festival_slug, slug)` — idempotent re-consolidation. Scoring is still year-based, so two Festivals of the same year cannot be consolidated yet (Phase 52)
+- IndexedDB key is `[user_id, festival_slug, slug]` (DB v16)
 - Test users (`is_test_user = true`) excluded from consolidation
 - Evergreen badges (`!year` on `BadgeConfig`) never archived
 - `festival:reset` never deletes or modifies rows
@@ -760,7 +763,7 @@ type UserBadgeHistoryRow = {
 2. After festival ends, godlike runs **Consolidar badges YYYY**
 3. Edge Function evaluates badge engine per non-test user; upserts frozen rows to Supabase
 4. Client `useUserBadgeHistory` syncs rows into IndexedDB `user_badge_history` store
-5. `BadgeHistorySection` renders the frozen rows in **Previously Achieved**, grouped by `festival_year` descending with localized `Achieved in Wacken {year}` headings
+5. `BadgeHistorySection` renders the frozen rows in **Previously Achieved** (collapsed by default), grouped by `festival_slug`, newest Festival first, with a Festival chip filter and dividers
 6. `festival:reset` leaves archive rows untouched; toggling the live-vest flag also leaves the archive visible
 
 **Relevant source files:**
@@ -769,7 +772,9 @@ type UserBadgeHistoryRow = {
 - `src/repositories/badgeHistoryRepository.ts`
 - `src/hooks/useUserBadgeHistory.ts`
 - `src/components/BadgeHistorySection.tsx`
-- `src/lib/db/badgeHistory.ts`
+- `src/lib/db/badgeHistory.ts` (`normalizeBadgeHistoryRow`, `legacyFestivalSlug/Name`)
+- `src/services/badges/historyGroups.ts`
+- `supabase/migrations/20261214000100_badge_history_festival.sql`
 
 ---
 
@@ -899,7 +904,7 @@ Computed in `useNowData()` using current time + user picks.
 | Author exists for announcement | Foreign key | Low (soft moderation) |
 | Band exists for pick | Foreign key (optional enforcement) | Low (orphaned picks OK) |
 | Godlike role limited to 1 email | Trigger on signup | High |
-| Badge history unique per user/year/slug | DB unique constraint | Medium |
+| Badge history unique per user/Festival slug/badge slug | DB unique constraint | Medium |
 | Archive survives festival reset | `festival:reset` scope guard | High |
 
 ---
@@ -932,4 +937,4 @@ Computed in `useNowData()` using current time + user picks.
 
 ---
 
-**Last updated:** 2026-09-05 — Unphased flag-gated evergreen live vest and archived year-badge lifecycle.
+**Last updated:** 2026-12-14 — Badge history redesign (Festival-keyed history, vest wall).

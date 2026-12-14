@@ -4,6 +4,27 @@ All modifications to the AI-readable architectural wiki, discoveries, and correc
 
 ---
 
+## 2026-12-14 (Unphased — Badge history redesign)
+
+### Added
+- Migration `20261214000100_badge_history_festival.sql` (**not applied; the user applies it**): `festival_slug` / `festival_name` on `user_badge_history` (backfill `wacken-<year>` / `Wacken <year>`, then `NOT NULL`, no defaults), unique `(user_id, festival_slug, slug)`, `close_festival` guard now `h.festival_slug = f.slug`.
+- `src/services/badges/historyGroups.ts` (grouping, wall and peek helpers); `BadgeDetailModal` `festivalLabel` prop; `badgeHistory*` i18n keys in the four ProfilePage files.
+- DS: Previously Achieved wall spec and demo (manifest v3.17).
+
+### Changed
+- `BadgeHistorySection` rewritten: collapsed by default (fixes the "starts open" bug), header summary + peek strip, vest wall newest Festival first, sticky chip filter (only with > 1 Festival), Festival dividers in the All view.
+- IndexedDB `DB_VERSION` 15 -> 16: `user_badge_history` keyed `[user_id, festival_slug, slug]`; the store is dropped/recreated when upgrading from < 16 and refilled from Supabase. `normalizeBadgeHistoryRow` / `legacyFestivalSlug/Name` cover legacy rows.
+- `consolidate-year-badges` takes optional `festivalSlug` (default `wacken-<year>`) and writes both columns; `festivalLabel.ts` exports `titleCaseSlug`.
+- Godlike archive preview seeds two Festivals (Wacken 2026 + Hellfest 2027).
+- Wiki: badges, supabase-schema, domain-model, sync-engine, architecture, testing, flows/close-festival.
+
+### Architectural Notes
+- `festivalSlug` is a **label only**. Badge scoring stays year-based until Phase 52, so consolidating two Festivals of the same year is not supported yet.
+- Known caveat: backfilled rows read "Wacken <year>" while newly consolidated rows use `festivals.name` (e.g. "Wacken Open Air 2026"); labels converge after a re-consolidation.
+- Deploy order: the user applies the migration before deploying the edge function.
+
+---
+
 ## 2026-12-14 (Unphased — Close a past Festival)
 
 ### Added

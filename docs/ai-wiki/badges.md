@@ -40,7 +40,8 @@ Badges are a reward and identity system for vira-latas. They recognize achieveme
 | `src/i18n/Badges_es.json` | Spanish labels + descriptions (if available) |
 | `src/i18n/Badges_de.json` | German labels + descriptions (if available) |
 | `src/components/BadgesDisplay.tsx` | Vest-stack patches presentation (collapsed + expanded), detail modal, fullscreen zoom |
-| `src/components/BadgeHistorySection.tsx` | Collapsible Previously Achieved archive (U2), grouped by `festival_year` |
+| `src/components/BadgeHistorySection.tsx` | Previously Achieved archive: collapsed header + peek strip, Festival chip row, vest wall, grouped by `festival_slug` |
+| `src/services/badges/historyGroups.ts` | Pure helpers: `groupBadgeHistory`, `wallRows`, `peekRows`, `historyGroupLabel`, `historyRowToBadge` |
 | `src/components/profile/ConsolidateBadgesSection.tsx` | Godlike year consolidation panel + confirm modal |
 | `src/components/profile/TestBadgeSection.tsx` | Godlike full-registry browser and archive preview; selects one archive year independently of the live filter |
 | `src/services/badges/currentFestivalYear.ts` | Registry max-year helper, evergreen live filter, and archive-year filter |
@@ -168,7 +169,7 @@ Collapsed vest layout is a **per-device visual preference** (`chaotic` | `neat`)
 
 ## Year-Badge Archive & Consolidation (Phase 29)
 
-After Wacken ends, godlike operators run **Consolidar badges YYYY** (Profile → Godlike Powers) to snapshot each vira-lata's earned **year-badges** into `user_badge_history`. Test vira-latas (`is_test_user = true`) are excluded. Re-runs are idempotent (`UNIQUE (user_id, festival_year, slug)`).
+After Wacken ends, godlike operators run **Consolidar badges YYYY** (Profile → Godlike Powers) to snapshot each vira-lata's earned **year-badges** into `user_badge_history`. Test vira-latas (`is_test_user = true`) are excluded. Re-runs are idempotent (`UNIQUE (user_id, festival_slug, slug)`).
 
 ### Live vest vs archive
 
@@ -176,7 +177,7 @@ After Wacken ends, godlike operators run **Consolidar badges YYYY** (Profile →
 |---|---|
 | Live vest (`BadgesDisplay`) | Evergreen only (`BadgeConfig.year == null`), and only while global `badges_enabled` is on |
 | Festival Wrap live badge surfaces | Evergreen only (`filterLiveVestBadges()`), and only while global `badges_enabled` is on. Chaos earned-badge meter follows the flag; Assigned mounts with ≥1 evergreen assigned patch; Patches pile/count/CTA mounts with ≥1 evergreen earned badge (no empty chrome) |
-| Previously Achieved (`BadgeHistorySection`) | Frozen rows from `user_badge_history` by year desc |
+| Previously Achieved (`BadgeHistorySection`) | Frozen rows from `user_badge_history`, grouped by Festival (`festival_slug`), newest Festival first |
 
 `isLiveVestBadge()` is deliberately year-agnostic: every year-tagged registry entry is excluded. The 2026 rows remain in `BADGES` so consolidation, archive preview, and historical evaluation can still reproduce that year, but they are archive-only and never live patches.
 
@@ -190,7 +191,13 @@ Run after `isFestivalEnded()` and before the next `npm run festival:reset`. Godl
 
 `/profile` → `useUserBadgeHistory` → IDB first → Supabase pull when online → `BadgeHistorySection` (hidden when empty). Tap archive patch → `BadgeDetailModal` with `showDescription={false}` `showZoom={false}`.
 
-**U2 layout (locked):** Flat `repeat(4, 48px)` grid per year — no denim vest shell. Mono collapsible header + Oswald `Achieved in Wacken {year}` headings (localized). Patches at 88% opacity (trophy shelf, not live vest). Year chip: red enamel diamond (24 px @ 48 px patch) — archive historical treatment, not a live vest `.yearChip`.
+**Vest wall layout (badge history redesign):** `BadgeHistorySection` is **collapsed by default** (the earlier "starts open" bug is fixed). The header button shows the title + total count, a localized *N festivals* summary and a peek strip of up to 5 patches (`peekRows`). Expanded, it shows a sticky Festival chip row (only when more than one Festival; chip `All` plus one chip per Festival with its patch count) above an auto-fill wall of 48 px patches. `All` renders the whole wall with a Festival divider per group; a Festival chip filters to that Festival without dividers. Groups are sorted newest year first, then by name (`groupBadgeHistory`). If two Festivals share a display name, the chip appends the slug. Tapping a patch opens `BadgeDetailModal` with a `festivalLabel` line. i18n keys `badgeHistory{Title,FestivalCount,FestivalCountOne,All,FilterLabel,Toggle}` live in the four `ProfilePage_*.json` files.
+
+**Festival label (label only):** each row carries `festival_slug` (the Festival's own slug, e.g. `wacken-2026`) and `festival_name`. `consolidate-year-badges` accepts an optional `festivalSlug` (default `wacken-<year>`) and takes the name from `festivals.name`, falling back to `titleCaseSlug(slug)`. The slug is a **label only**: badge scoring stays year-based until Phase 52, so consolidating two Festivals of the same year is not supported yet.
+
+**Label caveat:** the migration backfills existing rows as `wacken-<year>` / `Wacken <year>`, while newly consolidated rows use `festivals.name` (e.g. `Wacken Open Air 2026`). Labels converge after a re-consolidation. Legacy rows reaching the client without these fields are normalised by `normalizeBadgeHistoryRow` (`legacyFestivalSlug/Name`).
+
+**Archive row key:** IndexedDB `user_badge_history` is keyed `[user_id, festival_slug, slug]` (DB v16; the store is dropped and recreated when upgrading from < 16 and refilled from Supabase on the next profile sync).
 
 **Godlike archive preview (dev):** Godlike Powers → Test Badges → *Archive preview (local)*. Seeds IndexedDB only; per-device flag pauses history sync until *Clear preview*.
 
@@ -1208,4 +1215,4 @@ Godlike assigns a badge by adding the **slug** to `users.special_badges[]`.
 
 ---
 
-**Last updated:** 2026-09-05 — Unphased badge live-vest flag (Schedule Lineup `/now`, `/profile`, and `/wrap`) and evergreen-only filter.
+**Last updated:** 2026-12-14 — Badge history redesign (Festival-keyed history, vest wall).

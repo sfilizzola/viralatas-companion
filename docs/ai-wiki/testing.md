@@ -48,6 +48,11 @@ Document testing approach, test organization, offline scenario testing, and how 
 | `livePreview.test.ts` | Live plan math, presence grouping, `derivePresenceValue`, `computeCrewLocationCounts` |
 | `liveNowScenarios.test.ts` | Table-driven Live Now scenarios: multi-band crew layout, camping/Metal Place/lost transitions |
 | `badges.test.ts` | Badge condition evaluation + registry integration (incl. lost `crew_at_location_min`) |
+| `historyGroups.test.ts` | Pure badge-history grouping, wall/peek rows, group labels |
+| `BadgeHistorySection.test.tsx` | Collapsed default, expand, Festival chip filter, dividers |
+| `badgeHistoryI18n.test.ts` | `badgeHistory*` keys present in all four ProfilePage locales |
+| `festivalLabel.test.ts` | `titleCaseSlug` for the consolidate edge function label |
+| `badgeHistoryFestivalMigration.invariants.test.ts` | Static invariants of migration `20261214000100` |
 | `missed.test.ts` | Marking bands as seen/missed |
 | `BandCard.test.tsx` | Component rendering, user interactions, ranked leaderboard, conflict chip |
 | `ReactionBar.test.tsx` | Pit stamps reaction bar + picker open/outside-click (Phase 43) |
