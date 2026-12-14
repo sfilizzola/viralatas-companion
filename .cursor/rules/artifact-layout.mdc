@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Artifact layout
 
-**Gitignored local scratch** — entire `docs/superpowers/` tree. Never commit it.
+**Committed:** `docs/superpowers/specs/` and `plans/` (provenance for the wiki). **Gitignored local scratch:** `prototypes/`, `arch_problems/`, `README.md`.
 
 | Subfolder | Skill / use | Naming |
 |-----------|-------------|--------|

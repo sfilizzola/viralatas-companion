@@ -38,14 +38,16 @@ coverage-tmp/
 # Visual brainstorm sessions
 .superpowers/
 
-# Claude Code tooling (agents, worktrees) — keep context docs committable
-.claude/*
-!.claude/context/
-.claude/context/*
-!.claude/context/*.md
+# Claude Code: agents, context, hooks and shared settings are committed.
+# Only machine-local files are ignored.
+.claude/settings.local.json*
+.claude/worktrees/
 
-# Superpowers working documents (plans, specs, prototypes)
-docs/superpowers/
+# Superpowers: specs and plans are committed (provenance for the wiki).
+# Heavy local scratch stays out of git.
+docs/superpowers/prototypes/
+docs/superpowers/arch_problems/
+docs/superpowers/README.md
 
 # Local design demos and scratch work
 _temp/

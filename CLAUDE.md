@@ -116,7 +116,7 @@ Update **all three**:
 │   └── vira-lata-ds.html   # Living UI spec (design system)
 ├── docs/
 │   └── ai-wiki/          # Architecture wiki (core/, flows/, decisions/)
-│   # Local scratch (gitignored): docs/superpowers/{specs,plans,prototypes}/
+│   # docs/superpowers/{specs,plans} committed; prototypes/ gitignored
 ├── .claude/
 │   ├── context/          # On-demand context files
 │   └── agents/           # Specialized subagents
@@ -129,7 +129,7 @@ Update **all three**:
 
 ## Artifact layout (local scratch vs committed truth)
 
-**Gitignored local scratch** — entire `docs/superpowers/` tree; never commit.
+**Committed:** `docs/superpowers/specs/` and `plans/` (provenance for the wiki). **Gitignored local scratch:** `prototypes/`, `arch_problems/`, `README.md`.
 
 | Subfolder | Skill / use | Naming |
 |-----------|-------------|--------|
