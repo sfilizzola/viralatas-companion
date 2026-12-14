@@ -54,3 +54,6 @@ _temp/
 
 # Git worktrees (local isolation)
 .worktrees/
+
+# Local Claude tool state
+.omc/
