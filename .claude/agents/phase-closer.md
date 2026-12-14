@@ -127,11 +127,10 @@ rtk git branch --show-current
 
 **If on `main`:**
 
-1. Read the current version from `CLAUDE.md` (line: `**Current version:** N`).
-2. Increment by 1 (patch release).
-3. Update `CLAUDE.md` — the `Current version:` line.
-4. Update `src/version.ts` with the new version string `v1.3.N`.
-5. Do **not** tag unless the user explicitly requests a minor/major tag.
+1. Read the current version from `src/version.ts` (`VERSION = '1.5.N'`).
+2. Increment the patch number by 1.
+3. Update `src/version.ts` with the new version string (CLAUDE.md no longer carries a version line).
+4. Do **not** tag unless the user explicitly requests a minor/major tag.
 
 **If on a dev/feature branch:** skip version bump — dev branches are never versioned.
 
