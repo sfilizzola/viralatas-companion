@@ -21,6 +21,16 @@ Branch flow: `worktree-badge-history-redesign` is merged into `dev` (a PR is opt
 ## 1. Before you start
 
 - `worktree-badge-history-redesign` is merged into `dev` (not yet into `main`).
+- Check out an up-to-date `dev`. `supabase db push` and `supabase functions deploy` use your LOCAL working tree, so a stale `dev` (or `main`) would quietly deploy the OLD function:
+
+```bash
+git checkout dev
+git pull
+git log -1
+```
+
+Expected: the latest commit is the merge of `worktree-badge-history-redesign` (or a later commit on top of it). Stop and ask if not.
+
 - Green build and tests on `dev`:
 
 ```bash
@@ -38,6 +48,14 @@ supabase projects list
 ```
 
 Expected: a version prints and the production project shows as linked. If not linked: `supabase link --project-ref <ref>` (ref from the dashboard URL).
+
+- See which migrations production already has:
+
+```bash
+supabase migration list --linked
+```
+
+Expected: `20261214000100_badge_history_festival.sql` is pending (empty remote column). `20261214000000_festival_closed_at.sql` may also be pending; it is documented as not yet applied, and the new migration builds on it (`close_festival` is recreated from it). It adds `festivals.closed_at`, the godlike `close_festival` / `reopen_festival` RPCs, and a change to the membership insert policy so nobody can Join a closed Festival. Note which of the two are pending; step 3 must match.
 
 - Tell everyone with godlike access: nobody runs Consolidate until step 6 is finished.
 
@@ -64,7 +82,7 @@ Expected: a CSV with N rows exists. Stop and ask if you cannot export it.
 supabase db push --linked --dry-run
 ```
 
-Expected: lists only `20261214000100_badge_history_festival.sql`. If it lists anything else, stop and ask. (Run `supabase db push --help` first if a flag is rejected.)
+Expected, matching step 1: if `20261214000000_festival_closed_at.sql` was still pending it lists BOTH `20261214000000_festival_closed_at.sql` and `20261214000100_badge_history_festival.sql`; if 000000 was already applied it lists only `20261214000100_badge_history_festival.sql`. If it lists anything else, stop and ask. (Run `supabase db push --help` first if a flag is rejected.)
 
 ## 4. Apply the migration
 
@@ -72,7 +90,7 @@ Expected: lists only `20261214000100_badge_history_festival.sql`. If it lists an
 supabase db push --linked
 ```
 
-Expected: applies `20261214000100_badge_history_festival.sql` with no error. From here, do not press Consolidate until step 6 is done. Stop and ask on any error (the file is not idempotent for the add-constraint line, so do not blindly re-run it).
+Expected: applies the pending migration(s) from step 3 (including `20261214000100_badge_history_festival.sql`) with no error. From here, do not press Consolidate until step 6 is done. Stop and ask on any error (the file is not idempotent for the add-constraint line, so do not blindly re-run it).
 
 ## 5. Verify the database
 
@@ -100,6 +118,15 @@ Stop and ask if any result differs.
 
 ## 6. Deploy the edge function now
 
+First confirm your working tree has the NEW function (a stale checkout would redeploy the old one):
+
+```bash
+git branch --show-current
+grep -n "festival_slug,slug" supabase/functions/consolidate-year-badges/index.ts
+```
+
+Expected: branch `dev`, and one match near line 243 (`onConflict: 'user_id,festival_slug,slug'`). **If there is no match, stop and ask; do not deploy.**
+
 ```bash
 supabase functions deploy consolidate-year-badges
 ```
@@ -112,7 +139,18 @@ Only after steps 5 and 6 are verified:
 
 ```bash
 git checkout main
+git pull
+git checkout dev
+git pull
+git checkout main
 git merge dev
+npm run build
+npm test
+```
+
+(Use your `rtk` prefix if you like.) Project rule: build and tests must be green on `main` before pushing. Only then:
+
+```bash
 git push
 ```
 
@@ -138,23 +176,55 @@ What to expect: backfilled rows are labelled `Wacken <year>`, while rows from a 
 
 ## 9. If something goes wrong
 
-The new columns are harmless and may stay.
+The new columns are harmless and may stay. The replaced `close_festival` can also stay (harmless while the columns exist), as can the 000000 objects (`festivals.closed_at`, close/reopen RPCs, membership policy) if that migration was applied in step 4.
 
-To restore the old unique key (works only while no two rows share user, year and badge slug, true until a second Festival is consolidated for the same year):
+**Do not press Consolidate until the rollback finishes.** Dropping the new constraint while the NEW function is deployed breaks that function's `onConflict`, and the old function fails against the new NOT NULL columns.
+
+Do these in this order:
+
+1. Relax the new columns (must happen BEFORE redeploying the old function, which does not write them):
+
+```sql
+alter table public.user_badge_history alter column festival_slug drop not null;
+alter table public.user_badge_history alter column festival_name drop not null;
+```
+
+2. Check the old key can be restored (true until a second Festival is consolidated for the same year):
+
+```sql
+select user_id, festival_year, slug, count(*)
+  from public.user_badge_history group by 1, 2, 3 having count(*) > 1;
+```
+
+Expected: 0 rows. If any rows come back, stop and ask.
+
+3. Restore the old unique key:
 
 ```sql
 alter table public.user_badge_history drop constraint user_badge_history_unique_festival;
 alter table public.user_badge_history add constraint user_badge_history_unique unique (user_id, festival_year, slug);
 ```
 
-Then redeploy the previous function version from git and revert the client commit:
+4. Redeploy the previous function version. Find the commit with `git log --oneline -- supabase/functions/consolidate-year-badges`; the change that introduced the new behaviour is `1f0cc91`, so the previous version is `1f0cc91^`:
 
 ```bash
-git checkout <previous-commit> -- supabase/functions/consolidate-year-badges
+git checkout 1f0cc91^ -- supabase/functions/consolidate-year-badges
 supabase functions deploy consolidate-year-badges
+git checkout HEAD -- supabase/functions/consolidate-year-badges
+git status
 ```
 
-Note the old function does not write the new columns, which are `NOT NULL` without defaults, so its inserts would fail until the columns are relaxed; prefer fixing forward unless you also handle that. Restoring data from the step-2 CSV is a manual import via the dashboard.
+The last `git checkout HEAD -- ...` restores your working tree (the first one staged the old files). Expected: `git status` clean for that path.
+
+5. Revert the client on `main` (never reset or force-push). Find the merge commit of `dev` into `main` with `git log --merges -3`, then:
+
+```bash
+git checkout main
+git revert -m 1 <merge-commit>
+git push
+```
+
+Restoring data from the step-2 CSV is a manual import via the dashboard.
 
 ## Known minor items (optional, parked)
 
