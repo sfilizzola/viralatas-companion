@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { getEarnedBadges } from './engine.ts';
+import { titleCaseSlug } from './festivalLabel.ts';
 import {
   buildServerBadgeContext,
   isFestivalEndedServer,
@@ -14,6 +15,8 @@ const corsHeaders = {
 
 type ConsolidateRequest = {
   year?: number;
+  /** Full Festival slug, used as a label only (badge evaluation is unchanged). */
+  festivalSlug?: string;
   force?: boolean;
   dryRun?: boolean;
 };
@@ -116,6 +119,21 @@ Deno.serve(async (req) => {
     });
   }
 
+  const festivalSlug = body.festivalSlug ?? `wacken-${year}`;
+  if (typeof festivalSlug !== 'string' || !/^[a-z0-9-]{1,64}$/.test(festivalSlug)) {
+    return new Response(JSON.stringify({ error: 'Invalid festivalSlug' }), {
+      status: 400,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+
+  const { data: festivalRow } = await supabase
+    .from('festivals')
+    .select('name')
+    .eq('slug', festivalSlug)
+    .maybeSingle();
+  const festivalName = festivalRow?.name || titleCaseSlug(festivalSlug);
+
   const force = body.force === true;
   const dryRun = body.dryRun === true;
   const at = new Date();
@@ -213,6 +231,8 @@ Deno.serve(async (req) => {
       const rows = earned.map((badge) => ({
         user_id: row.id,
         festival_year: year,
+        festival_slug: festivalSlug,
+        festival_name: festivalName,
         slug: badge.slug,
         image_path: badge.imagePath,
         label_key: badge.labelKey,
@@ -220,7 +240,7 @@ Deno.serve(async (req) => {
 
       const { error: upsertError } = await supabase
         .from('user_badge_history')
-        .upsert(rows, { onConflict: 'user_id,festival_year,slug' });
+        .upsert(rows, { onConflict: 'user_id,festival_slug,slug' });
 
       if (upsertError) {
         result.errors.push(`${row.id}: ${upsertError.message}`);

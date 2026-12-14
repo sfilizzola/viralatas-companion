@@ -460,6 +460,8 @@ export type Database = {
       user_badge_history: {
         Row: {
           consolidated_at: string
+          festival_name: string
+          festival_slug: string
           festival_year: number
           id: string
           image_path: string
@@ -470,6 +472,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           consolidated_at?: string
+          festival_name?: string
+          festival_slug?: string
           festival_year: number
           id?: string
           image_path: string
@@ -479,6 +483,8 @@ export type Database = {
         }
         Update: {
           consolidated_at?: string
+          festival_name?: string
+          festival_slug?: string
           festival_year?: number
           id?: string
           image_path?: string
