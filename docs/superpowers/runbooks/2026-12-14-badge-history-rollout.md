@@ -29,7 +29,7 @@ git pull
 git log -1
 ```
 
-Expected: the latest commit is the merge of `worktree-badge-history-redesign` (or a later commit on top of it). Stop and ask if not.
+Expected: the redesign commits are on `dev`, however they got there (merge commit, fast-forward or squash). `git log --oneline -15` should show them (for example `docs: production rollout runbook for badge history redesign` and the commits before it), or a squash commit that names the redesign. Stop and ask if not.
 
 - Green build and tests on `dev`:
 
@@ -72,6 +72,8 @@ select * from public.user_badge_history;
 
 Write down the count (call it N). Export the second result to CSV and save it **outside the repo**.
 
+The SQL editor may cap the rows it displays, so the exported CSV could be truncated. Open the CSV and check it has exactly N data rows (compare with the `select count(*)` result). If it has fewer, use the dashboard Table Editor export instead, or `supabase db dump` (run `supabase db dump --help` first).
+
 Optional alternative: `supabase db dump --linked --data-only -f <file>`. Run `supabase db dump --help` first and use only flags it lists; the dump covers all tables, so prefer the CSV for this table.
 
 Expected: a CSV with N rows exists. Stop and ask if you cannot export it.
@@ -106,7 +108,7 @@ Expected: `0`.
 select festival_slug, festival_name, count(*)
   from public.user_badge_history group by 1, 2 order by 1;
 ```
-Expected: rows like `wacken-<year>` / `Wacken <year>`; the counts sum to N from step 2.
+Expected: rows like `wacken-<year>` / `Wacken <year>`; the counts sum to N from step 2 (this assumes nobody ran Consolidate since the backup).
 
 ```sql
 select conname from pg_constraint
@@ -143,18 +145,18 @@ git pull
 git checkout dev
 git pull
 git checkout main
-git merge dev
+git merge --no-ff dev
 npm run build
 npm test
 ```
 
-(Use your `rtk` prefix if you like.) Project rule: build and tests must be green on `main` before pushing. Only then:
+(Use your `rtk` prefix if you like.) `--no-ff` is deliberate: `main` and `dev` may point at the same commit, and a plain merge would just fast-forward. Project rule: build and tests must be green on `main` before pushing. **If build or tests are red, STOP, do not push, and ask.** Only when both are green:
 
 ```bash
 git push
 ```
 
-Vercel deploys on the push to `main`. Confirm the deployed app reports version `1.5.11` (`src/version.ts`). Installed PWAs pick up the update on their next launch; on first load of v16 each device rebuilds its `user_badge_history` store and refills it from Supabase.
+Expectation to confirm in the Vercel dashboard (`vercel.json` only holds rewrites): the push to `main` triggers a production deploy. Confirm the deployed app reports version `1.5.11` (`src/version.ts`). Installed PWAs pick up the update on their next launch; on first load of v16 each device rebuilds its `user_badge_history` store and refills it from Supabase.
 
 Stop and ask if the deploy fails or the version is not `1.5.11`.
 
@@ -171,6 +173,8 @@ No agent has done this browser check. It is yours. Sign in as a vira-lata with h
 - [ ] 320px wide viewport: no overflow, chips and patches usable.
 - [ ] Set the browser offline and reload: the section still renders from IndexedDB.
 - [ ] Godlike only: use the archive preview in the admin panel. It seeds Wacken 2026 + Hellfest 2027 so the chip row shows; check the points above on it.
+
+Godlike device note: a godlike device that had the archive preview active when it upgrades to v16 has its local history store emptied. Because the preview flag still blocks remote sync (`src/repositories/badgeHistoryRepository.ts`, `src/lib/archivePreviewMode.ts`), it shows empty history until you clear the preview from the godlike test panel ("clear preview").
 
 What to expect: backfilled rows are labelled `Wacken <year>`, while rows from a new consolidation use `festivals.name` (for example `Wacken Open Air 2026`). The labels of the same Festival can therefore differ until it is re-consolidated. This is cosmetic. Aligning them later with a one-off SQL update is an option, not part of this rollout.
 
@@ -216,13 +220,7 @@ git status
 
 The last `git checkout HEAD -- ...` restores your working tree (the first one staged the old files). Expected: `git status` clean for that path.
 
-5. Revert the client on `main` (never reset or force-push). Find the merge commit of `dev` into `main` with `git log --merges -3`, then:
-
-```bash
-git checkout main
-git revert -m 1 <merge-commit>
-git push
-```
+5. Leave the client alone. Do NOT revert the client commit or the `DB_VERSION` bump (`src/lib/db/connection.ts`). Reverting puts `DB_VERSION = 15` back, and any device whose IndexedDB is already at v16 then fails `openDB(name, 15)` with a VersionError for ALL stores (bands, picks, offline queues), which breaks offline-first on those devices; nothing handles VersionError. Reverting is also unnecessary: the new client works against a rolled-back schema because `normalizeBadgeHistoryRow` (`src/lib/db/badgeHistory.ts`) fills rows that lack the festival fields. The client stays on `1.5.11`. Any client change during rollback must be a FORWARD fix that keeps `DB_VERSION >= 16`.
 
 Restoring data from the step-2 CSV is a manual import via the dashboard.
 
