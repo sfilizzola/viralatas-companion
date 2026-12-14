@@ -796,6 +796,8 @@ describe('IndexedDB layer (lib/db.ts)', () => {
         [{
           user_id: 'user-1',
           festival_year: 2026,
+          festival_slug: 'wacken-2026',
+          festival_name: 'Wacken 2026',
           slug: 'puppy',
           image_path: '/badges/badge_new-puppy.png',
           label_key: 'badgePuppy',

@@ -117,4 +117,10 @@ export {
   saveFestivalMemberships,
   loadFestivalMemberships,
 } from './festivals';
-export { loadUserBadgeHistory, replaceUserBadgeHistory } from './badgeHistory';
+export {
+  legacyFestivalName,
+  legacyFestivalSlug,
+  loadUserBadgeHistory,
+  normalizeBadgeHistoryRow,
+  replaceUserBadgeHistory,
+} from './badgeHistory';

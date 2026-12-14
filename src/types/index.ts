@@ -75,6 +75,8 @@ export type UserBadgeHistory = {
   id?: string;
   user_id: string;
   festival_year: number;
+  festival_slug: string;
+  festival_name: string;
   slug: string;
   image_path: string;
   label_key: string;

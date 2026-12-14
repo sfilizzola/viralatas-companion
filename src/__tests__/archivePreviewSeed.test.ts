@@ -20,6 +20,8 @@ describe('archivePreviewSeed', () => {
         slug: 'puppy',
         image_path: '/badges/badge_new-puppy.png',
         label_key: 'badgePuppy',
+        festival_slug: 'wacken-2026',
+        festival_name: 'Wacken 2026',
       },
     ]);
   });
@@ -35,9 +37,22 @@ describe('archivePreviewSeed', () => {
   });
 
   it('buildSamplePreviewRows returns registry-backed sample slugs', () => {
-    const rows = buildSamplePreviewRows('user-1', 2026);
+    const rows = buildSamplePreviewRows('user-1', 2026).filter(
+      (r) => r.festival_slug === 'wacken-2026',
+    );
     expect(rows.length).toBe(ARCHIVE_PREVIEW_SAMPLE_SLUGS.length);
     expect(rows.every((r) => r.user_id === 'user-1' && r.festival_year === 2026)).toBe(true);
+  });
+
+  it('buildSamplePreviewRows includes a second Festival group', () => {
+    const rows = buildSamplePreviewRows('user-1', 2026);
+    expect([...new Set(rows.map((r) => r.festival_slug))].sort()).toEqual([
+      'hellfest-2027',
+      'wacken-2026',
+    ]);
+    expect(rows.every((r) => r.user_id === 'user-1')).toBe(true);
+    const keys = rows.map((r) => `${r.festival_slug}|${r.slug}`);
+    expect(new Set(keys).size).toBe(keys.length);
   });
 });
 

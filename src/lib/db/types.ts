@@ -146,7 +146,7 @@ export type ViralatasDB = {
     value: OfflineDuckQuackOp;
   };
   user_badge_history: {
-    key: [string, number, string];
+    key: [string, string, string];
     value: UserBadgeHistory;
     indexes: { by_user: string };
   };

@@ -3,7 +3,7 @@ import {
   isArchivePreviewActive,
   setArchivePreviewActive,
 } from '../lib/archivePreviewMode';
-import { loadUserBadgeHistory, replaceUserBadgeHistory } from '../lib/db';
+import { loadUserBadgeHistory, normalizeBadgeHistoryRow, replaceUserBadgeHistory } from '../lib/db';
 import { supabase } from '../lib/supabase';
 import type { UserBadgeHistory } from '../types';
 
@@ -29,7 +29,10 @@ async function syncFromRemote(userId: string): Promise<void> {
 
   if (error || !data) return;
 
-  await replaceUserBadgeHistory(data as UserBadgeHistory[], userId);
+  await replaceUserBadgeHistory(
+    (data as Parameters<typeof normalizeBadgeHistoryRow>[0][]).map(normalizeBadgeHistoryRow),
+    userId,
+  );
 }
 
 async function sync(userId: string): Promise<void> {

@@ -2,7 +2,7 @@ import { openDB, type IDBPDatabase } from 'idb';
 import type { ViralatasDB } from './types';
 
 export const DB_NAME = 'viralatas-db';
-export const DB_VERSION = 15;
+export const DB_VERSION = 16;
 
 /** Canonical object store list — keep in sync with the upgrade() block below. */
 export const VIRALATAS_OBJECT_STORES = [
@@ -47,7 +47,11 @@ function isDatabaseCurrent(db: IDBPDatabase<ViralatasDB>): boolean {
   return VIRALATAS_OBJECT_STORES.every((store) => db.objectStoreNames.contains(store));
 }
 
-function upgradeDatabase(db: IDBPDatabase<ViralatasDB>) {
+function upgradeDatabase(db: IDBPDatabase<ViralatasDB>, oldVersion = 0) {
+        // v16: history key gained festival_slug; rebuild store (data re-syncs from Supabase).
+        if (oldVersion > 0 && oldVersion < 16 && db.objectStoreNames.contains('user_badge_history')) {
+          db.deleteObjectStore('user_badge_history');
+        }
         if (!db.objectStoreNames.contains('session')) {
           db.createObjectStore('session');
         }
@@ -113,7 +117,7 @@ function upgradeDatabase(db: IDBPDatabase<ViralatasDB>) {
         }
         if (!db.objectStoreNames.contains('user_badge_history')) {
           const historyStore = db.createObjectStore('user_badge_history', {
-            keyPath: ['user_id', 'festival_year', 'slug'],
+            keyPath: ['user_id', 'festival_slug', 'slug'],
           });
           historyStore.createIndex('by_user', 'user_id');
         }
@@ -129,7 +133,7 @@ function upgradeDatabase(db: IDBPDatabase<ViralatasDB>) {
 }
 
 function openDatabase(version = DB_VERSION): Promise<IDBPDatabase<ViralatasDB>> {
-  return openDB<ViralatasDB>(DB_NAME, version, { upgrade: upgradeDatabase });
+  return openDB<ViralatasDB>(DB_NAME, version, { upgrade: (db, oldVersion) => upgradeDatabase(db, oldVersion) });
 }
 
 /** Close cached IDB connection so the next getDB() reopens and runs upgrade(). */
