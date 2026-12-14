@@ -14,7 +14,6 @@ All modifications to the AI-readable architectural wiki, discoveries, and correc
 
 ### Changed
 - `/festivals` and Active Festival switching use the open-only `catalog`; `setActiveFestival` refuses closed Festivals.
-- Version bumped to 1.6.0 (`src/version.ts` only).
 
 ### Architectural Notes
 - The `festivals` SELECT policy is unchanged on purpose: clients must see `closed_at` to purge; hiding is client-side.
