@@ -20,6 +20,7 @@
 - Migration is additive and is **never applied by the agent**: do not run `supabase db push`, `supabase db reset`, `npm run seed:bands`, `npm run festival:reset`. The user applies it.
 - Shell commands are prefixed with `rtk` (`rtk npm test`, `rtk npm run build`, `rtk git ...`).
 - Commits: one per task on branch `worktree-badge-history-redesign`; stage specific files; do not push.
+- The rollout (Task 8) is user-run: agents write the runbook but never run `supabase db push`, `supabase functions deploy` or any command against production.
 - Run agents per project rules: `migration-validator` (Task 2), `edge-function-reviewer` (Task 3), `offline-sync-auditor` (Tasks 1 and 5), `wiki-curator` (Task 7).
 - Version lives only in `src/version.ts` (currently `1.5.10`).
 - Touch targets for chips and patches ≥ 44px hit area.
@@ -31,6 +32,16 @@
 3. The selected chip's Festival disappears after a refresh (e.g. clear preview, resync): the wall falls back to `ALL` instead of rendering empty (Task 4 filter test, Task 6 component test).
 4. Only one festival in history: chip row is hidden; zero rows or still loading: section renders nothing (Task 6 component tests).
 5. 30+ patches on a 320px-wide screen and a very long festival name: no horizontal page scroll; chip label truncates with ellipsis (Task 6 CSS review step, manual check in Task 7).
+
+## Rollout Order (user-run, production)
+
+Production has no point-in-time restore and the migration drops the old unique constraint, so the three pieces must reach production in this order, with the user running every command:
+
+1. **Backup** the history data, then **apply the migration** (`supabase db push`, after a `--dry-run`).
+2. **Deploy the edge function** `consolidate-year-badges` immediately after. Between steps 1 and 2 the old function's `upsert ... onConflict 'user_id,festival_year,slug'` has no matching constraint; do not run Consolidate from the godlike admin panel in that window (it is a manual godlike-only action, so a note is enough and no code guards it).
+3. **Ship the client** (merge to `main`; Vercel deploys). Devices rebuild the history store on their next load (IndexedDB v16) and refill it from Supabase.
+
+Task 8 turns this into a step-by-step runbook with exact commands and verification queries.
 
 ---
 
@@ -175,3 +186,30 @@
 - [ ] **Step 4: Run** `rtk npm run build` and `rtk npm test` — expect both green.
 - [ ] **Step 5: Verify** `rtk grep -rn "ANTHROPIC\|sk-" src/` finds nothing, and manually check in the browser dev server (dark mode, 320px width, DevTools offline) that the section starts collapsed, expands, filters, and still renders offline using archive preview seed data from the godlike test panel.
 - [ ] **Step 6: Commit** `rtk git add docs public/vira-lata-ds.html src/version.ts && rtk git commit -m "docs: badge history redesign wiki, DS and version 1.5.11"`.
+
+---
+
+### Task 8: Production rollout runbook
+
+**Files:**
+- Create: `docs/superpowers/runbooks/2026-12-14-badge-history-rollout.md`
+- Modify: `docs/ai-wiki/changelog.md` (link to the runbook from the entry written in Task 7)
+
+**Interfaces:**
+- Consumes: migration file name from Task 2 (`20261214000100_badge_history_festival.sql`), function name `consolidate-year-badges` from Task 3, version `1.5.11` from Task 7.
+- Produces: a runbook the user follows by copy-pasting commands; the final report of the implementation session must reproduce its steps verbatim.
+
+- [ ] **Step 1: Write the runbook** with these numbered sections, each with the exact command in a code block and the expected result, and a "stop and ask" line where the result differs:
+  1. **Before you start:** the branch is merged to the target branch; `rtk npm run build` and `rtk npm test` are green; `supabase --version` works and the project is linked (`supabase projects list` shows the linked project; `supabase link --project-ref <ref>` if not). Remind: nobody should run Consolidate from the godlike admin panel until step 6 is finished.
+  2. **Back up the history table** (no point-in-time restore): in the Supabase dashboard SQL editor run `select * from public.user_badge_history;` and export to CSV, saved outside the repo; also record `select count(*) from public.user_badge_history;`. If `supabase db dump --linked --data-only -f <file>` is preferred, check `supabase db dump --help` for the supported flags first.
+  3. **Dry-run the migration:** `supabase db push --linked --dry-run`; expected: lists only `20261214000100_badge_history_festival.sql`. If it lists anything else, stop.
+  4. **Apply it:** `supabase db push --linked` (the user types it; agents never do).
+  5. **Verify the database:** SQL checks with expected results: `select count(*) from public.user_badge_history where festival_slug is null or festival_name is null;` returns `0`; `select festival_slug, festival_name, count(*) from public.user_badge_history group by 1, 2 order by 1;` shows `wacken-<year>` / `Wacken <year>` rows whose counts sum to the step-2 count; `select conname from pg_constraint where conrelid = 'public.user_badge_history'::regclass and contype = 'u';` lists `user_badge_history_unique_festival` and not `user_badge_history_unique`.
+  6. **Deploy the edge function now:** `supabase functions deploy consolidate-year-badges`; expected: deployed message with no errors. After this, the Consolidate button is safe again.
+  7. **Ship the client:** merge to `main` (Vercel deploys); confirm `src/version.ts` reads `1.5.11` on the deployed app; installed PWAs pick up the update on next launch.
+  8. **Smoke test on the deployed app:** sign in as a vira-lata with history; the profile's "Previously Achieved" section starts **collapsed** with the festival summary; expanding shows the wall; if more than one Festival has badges, the chips filter; tapping a patch shows the Festival name; set the browser offline and reload: the section still renders from IndexedDB.
+  9. **If something goes wrong:** the new columns are harmless and may stay. To restore the old behaviour of the unique key run `alter table public.user_badge_history drop constraint user_badge_history_unique_festival; alter table public.user_badge_history add constraint user_badge_history_unique unique (user_id, festival_year, slug);` (works only while no two rows share user, year and badge slug, which is true until a second Festival is consolidated for the same year); then redeploy the previous function version from git (`git checkout <previous-commit> -- supabase/functions/consolidate-year-badges && supabase functions deploy consolidate-year-badges`) and revert the client commit. Restoring data from the step-2 CSV is a manual import via the dashboard.
+- [ ] **Step 2: Cross-check** every command and file name in the runbook against the actual files (migration name, function name, constraint name from the migration, `rtk grep`), fixing mismatches.
+- [ ] **Step 3: Link** the runbook from the changelog entry and from `docs/ai-wiki/supabase-schema.md` next to the note that the user applies migrations.
+- [ ] **Step 4: Commit** `rtk git add docs/superpowers/runbooks docs/ai-wiki/changelog.md docs/ai-wiki/supabase-schema.md && rtk git commit -m "docs: production rollout runbook for badge history redesign"`.
+- [ ] **Step 5: In the implementation session's final report**, paste the runbook's numbered steps and commands so the user can follow them without opening the file, and state clearly that nothing was applied to production.
