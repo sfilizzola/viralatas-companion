@@ -227,6 +227,9 @@
   justify-items: center;
   padding: var(--s-2) 0 var(--s-3);
   min-width: 0;
+  /* Own stacking context: PatchTile year chips (position: absolute; z-index: 1)
+     stay inside the wall and cannot paint over the sticky .chipRow (z-index: 1). */
+  isolation: isolate;
 }
 
 /* Thin mono Festival label dividing Festivals when ALL is active */
