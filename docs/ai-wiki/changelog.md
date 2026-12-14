@@ -7,6 +7,7 @@ All modifications to the AI-readable architectural wiki, discoveries, and correc
 ## 2026-12-14 (Unphased — Badge history redesign)
 
 ### Added
+- Production rollout runbook: `docs/superpowers/runbooks/2026-12-14-badge-history-rollout.md` (backup, migration, function, client order).
 - Migration `20261214000100_badge_history_festival.sql` (**not applied; the user applies it**): `festival_slug` / `festival_name` on `user_badge_history` (backfill `wacken-<year>` / `Wacken <year>`, then `NOT NULL`, no defaults), unique `(user_id, festival_slug, slug)`, `close_festival` guard now `h.festival_slug = f.slug`.
 - `src/services/badges/historyGroups.ts` (grouping, wall and peek helpers); `BadgeDetailModal` `festivalLabel` prop; `badgeHistory*` i18n keys in the four ProfilePage files.
 - DS: Previously Achieved wall spec and demo (manifest v3.17).

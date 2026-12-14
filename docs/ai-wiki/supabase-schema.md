@@ -64,7 +64,7 @@ CREATE TABLE public.festivals (
 - `reopen_festival(p_festival_id uuid)` — godlike only (`not_godlike`); sets `closed_at = null`.
 - `festival_memberships_insert_own` now also requires the Festival to have `closed_at is null` (nobody can Join a closed Festival).
 - `festivals_select_authenticated` is **unchanged on purpose**: closed rows stay readable so a client can see `closed_at` and purge. A hidden row would be indistinguishable from "offline" and give no reliable purge signal. Hiding from the list is client-side (`src/lib/festivalClosure.ts`). Existing memberships stay.
-- The migration is applied by the user; agents never run `supabase db push`.
+- The migration is applied by the user; agents never run `supabase db push`. Rollout steps for the badge history migration: `docs/superpowers/runbooks/2026-12-14-badge-history-rollout.md`.
 
 **Festival cache version**: Clients compare `festivals.cache_version` for the **Active Festival** against the local pack marker (`meta.active_festival_cache_version`). Mismatch → `clearActiveFestivalPack()` + reload that Festival only. Supersedes global `app_config.cache_version` as the pack invalidation token for multi-festival.
 
