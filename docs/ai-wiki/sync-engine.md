@@ -43,6 +43,20 @@ The sync engine ensures:
 
 `App.tsx` mounts `<SyncOrchestration />`, which composes focused sync components:
 
+### 0. Closed Active Festival purge (unphased, 2026-12-14)
+
+When the synced catalog marks the **Active Festival** `closed_at`, `ActiveFestivalProvider.hydrate` calls `festivalsRepository.purgeIfActiveClosed(userId, catalog)`:
+
+1. Offline → do nothing (purge waits for the next online hydrate).
+2. Lazy-import `syncCoordinator` and run `runReconnectSync(userId)` to flush queued picks/posts (`flush` resolves even when items fail).
+3. `countPendingFestivalQueueItems()` (`offline_*` / `pending_*` stores) must be `0`; otherwise abort and keep the pack (queued writes are never dropped).
+4. `clearActiveFestivalPack()` → `clearActiveFestivalId()` → best-effort `users.active_festival_id = null`.
+5. Provider drops the active id; `FestivalGate` redirects to `/festivals`.
+
+Server/local Active-id reconcile is **skipped** while the server or local Active Festival is closed (purge owns it). `setActiveFestival` refuses a closed Festival (`Festival is closed`). Flow: [flows/close-festival.md](flows/close-festival.md).
+
+**Known limitation:** an item the server permanently rejects stays queued, keeps the pending count above 0, and the purge never completes (no dead-letter policy yet).
+
 ### 1. CacheVersionCheck (Phase 47 — per-Festival)
 
 ```typescript

@@ -5,11 +5,13 @@ const mocks = vi.hoisted(() => ({
   mockGetActiveFestivalId: vi.fn().mockResolvedValue('wacken-2026'),
   mockSetActiveFestivalId: vi.fn().mockResolvedValue(undefined),
   mockFrom: vi.fn(),
+  mockLoadFestivalCatalog: vi.fn().mockResolvedValue([]),
 }));
 
 vi.mock('../lib/db', () => ({
   getActiveFestivalId: mocks.mockGetActiveFestivalId,
   setActiveFestivalId: mocks.mockSetActiveFestivalId,
+  loadFestivalCatalog: mocks.mockLoadFestivalCatalog,
 }));
 
 vi.mock('../lib/supabase', () => ({
@@ -71,6 +73,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.mockGetActiveFestivalId.mockResolvedValue(TEST_FESTIVAL_ID);
   mocks.mockSetActiveFestivalId.mockResolvedValue(undefined);
+  mocks.mockLoadFestivalCatalog.mockResolvedValue([]);
   vi.mocked(picksRepository.flushOfflineQueue).mockResolvedValue(0);
   vi.mocked(presenceRepository.flushOfflineQueue).mockResolvedValue(0);
   vi.mocked(announcementsRepository.flushOfflineQueue).mockResolvedValue(0);
@@ -208,5 +211,81 @@ describe('runReconnectSync', () => {
   it('returns zero when no queue items were flushed', async () => {
     const flushed = await runReconnectSync(userId);
     expect(flushed).toBe(0);
+  });
+});
+
+function mockServerActive(id: string | null) {
+  mocks.mockGetActiveFestivalId.mockResolvedValue(null);
+  mocks.mockFrom.mockReturnValue({
+    select: () => ({
+      eq: () => ({
+        maybeSingle: () => Promise.resolve({ data: { active_festival_id: id }, error: null }),
+      }),
+    }),
+  });
+}
+
+const BASE_FESTIVAL = {
+  slug: 's',
+  name: 'N',
+  timezone: 'UTC',
+  starts_at: '2027-01-01T00:00:00Z',
+  ends_at: '2027-01-02T00:00:00Z',
+  features: {},
+  cache_version: '1',
+};
+
+describe('runReconnectSync resolving the server active festival', () => {
+  it('ignores a closed server active id: not stored, no festival-scoped pull', async () => {
+    mockServerActive('fest-closed');
+    mocks.mockLoadFestivalCatalog.mockResolvedValue([
+      { ...BASE_FESTIVAL, id: 'fest-closed', closed_at: '2026-09-01T00:00:00Z' },
+    ]);
+    await runReconnectSync(userId);
+    expect(mocks.mockSetActiveFestivalId).not.toHaveBeenCalled();
+    expect(bandsRepository.sync).toHaveBeenCalledWith(undefined);
+    expect(picksRepository.flushOfflineQueue).toHaveBeenCalledWith(undefined);
+  });
+
+  it('keeps an open server active id', async () => {
+    mockServerActive('fest-open');
+    mocks.mockLoadFestivalCatalog.mockResolvedValue([
+      { ...BASE_FESTIVAL, id: 'fest-open', closed_at: null },
+    ]);
+    await runReconnectSync(userId);
+    expect(mocks.mockSetActiveFestivalId).toHaveBeenCalledWith('fest-open');
+    expect(bandsRepository.sync).toHaveBeenCalledWith('fest-open');
+  });
+
+  it('keeps the server active id when the catalog is empty/unknown', async () => {
+    mockServerActive('fest-x');
+    await runReconnectSync(userId);
+    expect(mocks.mockSetActiveFestivalId).toHaveBeenCalledWith('fest-x');
+    expect(bandsRepository.sync).toHaveBeenCalledWith('fest-x');
+  });
+});
+
+describe('runReconnectSync single-flight', () => {
+  it('shares one run between concurrent callers', async () => {
+    let release!: (n: number) => void;
+    vi.mocked(picksRepository.flushOfflineQueue).mockImplementation(
+      () => new Promise<number>((resolve) => (release = resolve)),
+    );
+    const a = runReconnectSync(userId);
+    const b = runReconnectSync(userId);
+    await vi.waitFor(() => expect(picksRepository.flushOfflineQueue).toHaveBeenCalled());
+    release(3);
+    expect(await a).toBe(3);
+    expect(await b).toBe(3);
+    expect(picksRepository.flushOfflineQueue).toHaveBeenCalledTimes(1);
+    expect(bandsRepository.sync).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs again after settling, including after a rejection', async () => {
+    vi.mocked(picksRepository.flushOfflineQueue).mockRejectedValueOnce(new Error('boom'));
+    await expect(runReconnectSync(userId)).rejects.toThrow('boom');
+    expect(await runReconnectSync(userId)).toBe(0);
+    expect(await runReconnectSync(userId)).toBe(0);
+    expect(picksRepository.flushOfflineQueue).toHaveBeenCalledTimes(3);
   });
 });

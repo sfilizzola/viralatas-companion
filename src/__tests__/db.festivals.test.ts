@@ -5,6 +5,7 @@ installFakeIndexedDB();
 
 import {
   clearActiveFestivalPack,
+  countPendingFestivalQueueItems,
   enqueueOfflineAnnouncement,
   enqueueOfflineAnnouncementReaction,
   enqueueOfflineBandRating,
@@ -211,6 +212,27 @@ describe('IndexedDB festival meta (lib/db/festivals.ts)', () => {
 
       expect(await loadFestivalCatalog()).toHaveLength(1);
       expect(await loadFestivalMemberships()).toHaveLength(1);
+    });
+  });
+
+  describe('countPendingFestivalQueueItems', () => {
+    it('is 0 when no queue has items (non-queue stores ignored)', async () => {
+      await saveBands([sampleBand]);
+      await saveUserPick(samplePick('user-1', 'band-1'));
+      expect(await countPendingFestivalQueueItems()).toBe(0);
+    });
+
+    it('counts items across offline_* and pending_* stores', async () => {
+      await enqueueOfflinePick({
+        id: 'op-1',
+        user_id: 'user-1',
+        band_id: 'band-1',
+        festival_id: 'wacken-2026',
+        action: 'add',
+        created_at: '2026-05-01T12:00:00Z',
+      });
+      await enqueueOfflineAnnouncement(sampleAnnouncement('pending-1', '2026-05-01T12:00:00Z'));
+      expect(await countPendingFestivalQueueItems()).toBe(2);
     });
   });
 

@@ -144,8 +144,9 @@ Most festival social routes additionally wrap with `<FestivalGate>` (and optiona
 - **Leave** → delete membership; picks kept; membership-gated counts exclude left user
 - **Activate** → switch Active Festival (online; clears pack then reloads)
 - Offline Join/Leave/switch blocked with need-signal toast
+- **Closed Festivals are hidden**: `catalog` contains open Festivals only; godlike manages closed ones in Profile → admin (`CloseFestivalSection`), see [flows/close-festival.md](flows/close-festival.md)
 
-**Data**: `useActiveFestival()` (`catalog`, `memberships`, `optIn` / `optOut` / `setActive`)
+**Data**: `useActiveFestival()` (`catalog` = open only, `closedCatalog`, `memberships`, `optIn` / `optOut` / `setActive`)
 
 ---
 

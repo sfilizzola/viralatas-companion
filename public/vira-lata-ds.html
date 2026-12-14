@@ -2732,7 +2732,7 @@
 <body>
 <script type="application/json" id="ds-manifest">
 {
-  "version": "3.15",
+  "version": "3.16",
   "file": "public/vira-lata-ds.html",
   "note": "Agent table of contents. Read this first to navigate the file. Anchors and section numbers are STABLE and referenced across docs/code — never renumber. Keep this manifest in sync when adding/renaming a section, token, or component.",
   "sections": [
@@ -2751,7 +2751,7 @@
     { "num": "13", "id": "minimap",               "title": "Festival Minimap",        "purpose": "Minimap zones, avatar dots, entry button" },
     { "num": "14", "id": "stage-schedule-sheet", "title": "Stage Schedule Sheet",    "purpose": "Bottom sheet showing current/next band per stage in a 2×4 grid; LIVE ribbon + pulsing dot; NEXT dimmed tile; --tile-color CSS custom prop per tile" },
     { "num": "15", "id": "camp-location",        "title": "Camp HQ Geolocation",      "purpose": "CampNavStrip (C+ gaffer tape), CampHqCard on Mural, CampMapDock (D1) below minimap, CampLocationSheet, CampPinIcon; --signal-ok* tokens" },
-    { "num": "16", "id": "multi-festival",       "title": "Multi-Festival",           "purpose": "FestivalSwitcher on /now two-band header; Festivals catalog Join/Leave/Activate on /festivals" },
+    { "num": "16", "id": "multi-festival",       "title": "Multi-Festival",           "purpose": "FestivalSwitcher on /now two-band header; Festivals catalog Join/Leave/Activate on /festivals; godlike CloseFestivalSection (close/reopen past Festival)" },
     { "num": "17", "id": "stage-radar",          "title": "Stage Radar",              "purpose": "/now tile grid when features.camp is off (Variant B §14 grammar): live/next/done + pick-based going; camping+lost when camp is on" },
     { "num": null, "id": "changelog",             "title": "Changelog",               "purpose": "Dated revision history of the design system" }
   ],
@@ -2823,6 +2823,7 @@
     { "name": "LineupSyncSection",     "sectionId": "ds-godlike-lineup-sync" },
     { "name": "FestivalSwitcher",      "sectionId": "multi-festival" },
     { "name": "FestivalsPage",         "sectionId": "multi-festival" },
+    { "name": "CloseFestivalSection",  "sectionId": "multi-festival" },
     { "name": "StageRadarSection",     "sectionId": "stage-radar" },
     { "name": "StageRadarSheet",       "sectionId": "stage-radar" },
     { "name": "AnnouncementPosterGrid","sectionId": "layouts" },
@@ -7447,7 +7448,13 @@ buildStageScheduleSnapshot(bands: Band[], now: Date): StageScheduleEntry[]
         <li>Pre-Join: name / dates / timezone only — no lineup preview</li>
         <li>Actions: Join (+ Activate), Leave, Activate; all require online</li>
         <li>CSS module <code>FestivalsPage.module.css</code>; BottomNav present</li>
+        <li>Closed Festivals are not listed here (open-only <code>catalog</code>); godlike manages them from <code>CloseFestivalSection</code></li>
       </ul>
+    </div>
+
+    <div class="subhead">Godlike admin · <code>CloseFestivalSection</code></div>
+    <div class="demo-notes">
+      <p>Profile → Godlike Admin panel, reusing the existing admin section layout (no new tokens). Shows a title, short description, a list of open Festivals that have ended each with a <b>Close Festival</b> button, and a <b>Closed Festivals</b> list with a <b>Reopen</b> button per row. Close opens a confirm <code>Modal</code> (<em>Close {name}?</em>, "Yes, close it" / "Close"). Inline error copy for not-ended, badges-not-consolidated, offline and generic failures. Needs signal; closing hides the Festival from vira-latas and purges local packs, badges are kept. i18n namespace <code>GodlikeAdmin</code> keys <code>closeFestival*</code> (br, en, es, de).</p>
     </div>
   </section>
 
@@ -7533,6 +7540,12 @@ buildStageScheduleSnapshot(bands: Band[], now: Date): StageScheduleEntry[]
     </div>
 
     <div style="display:flex;flex-direction:column;gap:var(--s-6)">
+      <div style="border-left:2px solid var(--accent);padding-left:var(--s-4);margin-bottom:var(--s-4)">
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:var(--s-2)">v3.16 — Close festival admin section · Dec 14 2026</div>
+        <ul style="font-size:13px;color:var(--text-muted);line-height:1.7;list-style:disc inside">
+          <li><b>§16 Multi-Festival</b> — documented godlike <code>CloseFestivalSection</code> (close past Festival, Closed list, Reopen, confirm modal) and that closed Festivals no longer appear on <code>/festivals</code>. Manifest registers the component on §16; no section numbers change.</li>
+        </ul>
+      </div>
       <div style="border-left:2px solid var(--accent);padding-left:var(--s-4);margin-bottom:var(--s-4)">
         <div style="font-family:var(--font-mono);font-size:10px;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:var(--s-2)">v3.15 — Badge live-vest gating · Sep 5 2026</div>
         <ul style="font-size:13px;color:var(--text-muted);line-height:1.7;list-style:disc inside">

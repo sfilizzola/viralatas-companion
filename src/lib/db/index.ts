@@ -111,6 +111,7 @@ export {
   getActiveFestivalCacheVersion,
   setActiveFestivalCacheVersion,
   clearActiveFestivalPack,
+  countPendingFestivalQueueItems,
   saveFestivalCatalog,
   loadFestivalCatalog,
   saveFestivalMemberships,
