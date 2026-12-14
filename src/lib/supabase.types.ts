@@ -64,6 +64,7 @@ export type Database = {
           ends_at: string;
           features: Json;
           cache_version: string;
+          closed_at: string | null;
           created_at: string;
         };
         Insert: {
@@ -479,6 +480,14 @@ export type Database = {
     Functions: {
       set_user_role: {
         Args: { target_user_id: string; new_role: string };
+        Returns: void;
+      };
+      close_festival: {
+        Args: { p_festival_id: string };
+        Returns: void;
+      };
+      reopen_festival: {
+        Args: { p_festival_id: string };
         Returns: void;
       };
     };

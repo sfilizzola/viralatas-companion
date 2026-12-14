@@ -1,15 +1,10 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import sql from '../../supabase/migrations/20261214000000_festival_closed_at.sql?raw';
 import { describe, it, expect } from 'vitest';
 
-const sql = readFileSync(
-  resolve(__dirname, '../../supabase/migrations/20261214000000_festival_closed_at.sql'),
-  'utf8',
-);
 // Strip line comments so assertions match executable SQL only.
 const code = sql
   .split('\n')
-  .map((l) => l.replace(/--.*$/, ''))
+  .map((l: string) => l.replace(/--.*$/, ''))
   .join('\n');
 
 function fnBody(name: string): string {
