@@ -43,7 +43,7 @@ Vira-latas will accumulate badges from several festivals (not only Wacken, possi
 
 ## Approaches considered
 
-1. **Denormalised festival columns on the history row (chosen).** Add `festival_slug` and `festival_name` to `user_badge_history`; backfill existing rows as Wacken; unique key includes the slug; the edge function fills them. Correct for several festivals per year, works offline and after closure. Costs a migration, an edge-function change and a types regen.
+1. **Denormalised festival columns on the history row (chosen).** Add `festival_slug` (the **Festival's own slug**, e.g. `wacken-2026`) and `festival_name` to `user_badge_history`; backfill existing rows as `wacken-{festival_year}` / `Wacken {festival_year}`; unique key is `(user_id, festival_slug, slug)`; the edge function fills them. Correct for several festivals per year, works offline and after closure. Costs a migration, an edge-function change and a types regen.
 2. **Only a `festival_id`, name resolved from the catalog.** Rejected: closed festivals leave the client catalog, so names would vanish offline, breaking the offline-first rule.
 3. **Stay year-only with "Wacken" hard-coded.** Rejected: cannot separate two festivals in one year; only postpones the problem.
 
@@ -54,28 +54,28 @@ Layout directions considered: A "festival shelves", **B "vest wall" with filter 
 ### Data model
 
 `user_badge_history` (new migration, additive):
-- `festival_slug text not null default 'wacken'`
-- `festival_name text not null default 'Wacken'`
-- Existing rows are covered by the defaults (all pre-existing history is Wacken). **After** the columns are added and backfilled, the migration drops both defaults (`alter column ... drop default`), so any insert path that forgets the fields fails loudly instead of being silently labelled Wacken. The edge function is the only writer today; the godlike "manage" RLS policy still allows manual inserts, which must then name the festival.
-- `close_festival(uuid)` is replaced (`create or replace`, same signature and grants) so its "badges consolidated" guard checks `h.festival_slug = f.slug` **and** `h.festival_year = v_year` instead of year only. Otherwise Wacken rows could let a different festival of the same year be closed. The temporary `f.slug <> 'wacken-' || v_year` restriction stays as is until Phase 52; because legacy rows get `festival_slug = 'wacken'` while the festival row slug is `wacken-{year}`, the guard compares against the slug stem (`'wacken'` for `wacken-{year}`); builder to implement this mapping and cover it in the migration invariants test.
-- Replace unique `(user_id, festival_year, slug)` with `(user_id, festival_slug, festival_year, slug)`.
+- `festival_slug text not null` (equals `festivals.slug`, e.g. `wacken-2026`; a history row belongs to one **Festival** as defined in `CONTEXT.md`, never to a brand stem)
+- `festival_name text not null` (e.g. `Wacken 2026` for backfilled rows; `festivals.name` for new ones)
+- Columns are added nullable, backfilled with an `UPDATE` (`'wacken-' || festival_year`, `'Wacken ' || festival_year`; all pre-existing history is Wacken), then set `not null` with **no defaults**, so any insert path that forgets the fields fails loudly instead of being silently mislabelled. The edge function is the only writer today; the godlike "manage" RLS policy still allows manual inserts, which must then name the festival.
+- `close_festival(uuid)` is replaced (`create or replace`, same signature and grants) so its "badges consolidated" guard checks `h.festival_slug = f.slug` instead of year only, so rows of another Festival of the same year cannot let this one be closed. The temporary `f.slug <> 'wacken-' || v_year` restriction stays until Phase 52. No regex or stem mapping is needed because history stores the full Festival slug.
+- Replace unique `(user_id, festival_year, slug)` with `(user_id, festival_slug, slug)`. `festival_year` stays as data (ordering, year chip).
 - Index on `(user_id, festival_slug, festival_year)` is optional; builder decides.
 - Keep RLS unchanged.
 
-A festival "group" on the client = `(festival_slug, festival_year)`; its chip label = `festival_name` + 2-digit year (e.g. `WACKEN 26`). Two different festivals in the same year are two groups.
+A festival "group" on the client = `festival_slug`; its chip label = `festival_name` (e.g. `Wacken 2026`), truncated with ellipsis when long. Two different Festivals in the same year are two groups.
 
 Regenerate `src/lib/supabase.types.ts` and update `UserBadgeHistory` in `src/types/index.ts` (new fields required on read; treat missing as `wacken` for rows cached before the upgrade).
 
 ### Edge function `consolidate-year-badges`
 
-- Request gains optional `festivalSlug` (default `'wacken'`, preserving today's behaviour and the existing admin UI). **It is a label only.** Badge evaluation stays exactly as today (global bands/picks/presence, filtered by `badge.year === year`). Real per-festival scoring of inputs is Phase 52 (see the TEMPORARY comment in `close_festival`) and is out of scope; this change makes the *storage and UI* multi-festival-ready, not the badge engine. Consolidating two festivals of the same year before Phase 52 is not supported and the wiki must say so.
-- Looks up `festivals.name` by slug; if no row, falls back to a title-cased slug.
-- Upserts rows with `festival_slug`, `festival_name`, `onConflict: 'user_id,festival_slug,festival_year,slug'`.
+- Request gains optional `festivalSlug`, the full Festival slug (default `'wacken-' + year`, preserving today's behaviour and the existing admin UI). **It is a label only.** Badge evaluation stays exactly as today (global bands/picks/presence, filtered by `badge.year === year`). Real per-festival scoring of inputs is Phase 52 (see the TEMPORARY comment in `close_festival`) and is out of scope; this change makes the *storage and UI* multi-festival-ready, not the badge engine. Consolidating two festivals of the same year before Phase 52 is not supported and the wiki must say so.
+- Looks up `festivals.name` where `slug = festivalSlug`; if no row, falls back to a title-cased slug (`wacken-2026` becomes `Wacken 2026`).
+- Upserts rows with `festival_slug`, `festival_name`, `onConflict: 'user_id,festival_slug,slug'`.
 - Godlike-only guard and dry-run behaviour unchanged. The admin `ConsolidateBadgesSection` keeps working with the default; adding a festival picker to it is out of scope (builder may leave a TODO in the wiki).
 
 ### Local DB
 
-- Bump `DB_VERSION` 15 → 16. In `upgradeDatabase`, delete and recreate `user_badge_history` with keyPath `[user_id, festival_slug, festival_year, slug]` and the `by_user` index; data is refilled by `syncFromRemote`.
+- Bump `DB_VERSION` 15 → 16. In `upgradeDatabase`, delete and recreate `user_badge_history` with keyPath `[user_id, festival_slug, slug]` and the `by_user` index; data is refilled by `syncFromRemote`.
 - Update `replaceUserBadgeHistory` delete key and the `ViralatasDB` type; archive-preview seeding (`seedLocalPreview`, `archivePreviewSeed.test.ts`) must produce rows with the new fields.
 
 ### UI
@@ -104,14 +104,14 @@ Regenerate `src/lib/supabase.types.ts` and update `UserBadgeHistory` in `src/typ
 
 ## Decisions made by the assistant (calls to check)
 
-- Festival identity stored as `festival_slug` + `festival_name` (not a `festival_id` FK) because old festivals may have no `festivals` row and the name must survive closure.
-- Default `'wacken'` for the edge function parameter and column defaults, since all existing history is Wacken.
+- Festival identity stored as the Festival's own `festival_slug` + `festival_name` (not a `festival_id` FK) because old festivals may have no `festivals` row and the name must survive closure. Decided in the grill session: history belongs to a **Festival**, not to a brand plus a year.
+- The edge function default is `'wacken-' + year`, and backfilled rows use the same form, since all existing history is Wacken.
 - Rebuild the IndexedDB store on upgrade instead of migrating records in place (data is re-syncable).
 - Admin consolidate UI is not extended with a festival picker in this change.
 - `festivalSlug` is label-only; badge scoring per festival stays Phase 52 (reviewer question 1).
-- `close_festival` guard is updated to slug + year, and the column defaults are dropped after backfill (reviewer questions 2 and 3).
-- A locally cached history row with no `festival_name` (cached before the IndexedDB upgrade) is shown as "Wacken"; the v16 upgrade empties the store anyway and `syncFromRemote` refills it, so this is only a transient fallback.
-- Chip label collisions (same name and year, long or localized names): truncate with ellipsis at a sensible max width and append the slug stem only if two chips would otherwise be identical. Builder's detail.
+- `close_festival` guard is updated to compare the full Festival slug, and the columns have no defaults after backfill (reviewer questions 2 and 3).
+- A locally cached history row with no festival fields (cached before the IndexedDB upgrade) is treated as `wacken-{festival_year}` / `Wacken {festival_year}`; the v16 upgrade empties the store anyway and `syncFromRemote` refills it, so this is only a transient fallback.
+- Chip label collisions (identical names for different Festivals, long names): truncate with ellipsis at a sensible max width and append the slug only if two chips would otherwise be identical. Builder's detail.
 
 ## Left to the builder
 

@@ -143,7 +143,7 @@ Updating or adding year-tagged `BadgeConfig` definitions for a Wacken cycle so c
 _Avoid_: Year-suffixed slugs, registry accumulation
 
 **Frozen badge snapshot**:
-One row in `user_badge_history` per earned year-badge, storing `slug`, `image_path`, and `label_key` as they were at consolidation time. Previously Achieved renders from these frozen fields, not from the live registry.
+One row in `user_badge_history` per earned year-badge, storing `slug`, `image_path`, and `label_key` as they were at consolidation time, plus the **Festival** it was earned at (its slug and name, kept even after that Festival is closed). Previously Achieved renders from these frozen fields, not from the live registry or the Festival catalog.
 _Avoid_: Badge archive row, historical badge record
 
 **Badge asset immutability**:
