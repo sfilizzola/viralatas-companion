@@ -127,11 +127,15 @@ Deno.serve(async (req) => {
     });
   }
 
-  const { data: festivalRow } = await supabase
+  const { data: festivalRow, error: festivalNameError } = await supabase
     .from('festivals')
     .select('name')
     .eq('slug', festivalSlug)
     .maybeSingle();
+  if (festivalNameError) {
+    // Non-fatal: consolidation continues with the title-cased slug.
+    console.error('festival name lookup failed', festivalNameError);
+  }
   const festivalName = festivalRow?.name || titleCaseSlug(festivalSlug);
 
   const force = body.force === true;

@@ -28,7 +28,10 @@ export function groupBadgeHistory(rows: UserBadgeHistory[]): HistoryGroup[] {
     group.rows.push(row);
   }
   return [...byKey.values()].sort(
-    (a, b) => b.year - a.year || a.festivalName.localeCompare(b.festivalName),
+    (a, b) =>
+      b.year - a.year ||
+      a.festivalName.localeCompare(b.festivalName) ||
+      a.key.localeCompare(b.key),
   );
 }
 

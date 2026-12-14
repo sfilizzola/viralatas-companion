@@ -37,6 +37,15 @@ describe('groupBadgeHistory', () => {
     ]);
   });
 
+  it('breaks year and name ties by key regardless of input order', () => {
+    const x = row('x', 'zeta', 'Same', 2026);
+    const y = row('y', 'alpha', 'Same', 2026);
+    const forward = groupBadgeHistory([x, y]).map((g) => g.key);
+    const backward = groupBadgeHistory([y, x]).map((g) => g.key);
+    expect(forward).toEqual(['alpha', 'zeta']);
+    expect(backward).toEqual(forward);
+  });
+
   it('keeps same slug in different festivals separate', () => {
     const g = groupBadgeHistory([row('x', 's1', 'One', 2026), row('x', 's2', 'Two', 2026)]);
     expect(g).toHaveLength(2);

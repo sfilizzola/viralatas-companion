@@ -49,7 +49,8 @@ function isDatabaseCurrent(db: IDBPDatabase<ViralatasDB>): boolean {
 
 function upgradeDatabase(db: IDBPDatabase<ViralatasDB>, oldVersion = 0) {
         // v16: history key gained festival_slug; rebuild store (data re-syncs from Supabase).
-        if (oldVersion > 0 && oldVersion < 16 && db.objectStoreNames.contains('user_badge_history')) {
+        const needsHistoryRebuild = oldVersion > 0 && oldVersion < 16;
+        if (needsHistoryRebuild && db.objectStoreNames.contains('user_badge_history')) {
           db.deleteObjectStore('user_badge_history');
         }
         if (!db.objectStoreNames.contains('session')) {
@@ -133,7 +134,9 @@ function upgradeDatabase(db: IDBPDatabase<ViralatasDB>, oldVersion = 0) {
 }
 
 function openDatabase(version = DB_VERSION): Promise<IDBPDatabase<ViralatasDB>> {
-  return openDB<ViralatasDB>(DB_NAME, version, { upgrade: (db, oldVersion) => upgradeDatabase(db, oldVersion) });
+  return openDB<ViralatasDB>(DB_NAME, version, {
+    upgrade: (db, oldVersion) => upgradeDatabase(db, oldVersion),
+  });
 }
 
 /** Close cached IDB connection so the next getDB() reopens and runs upgrade(). */

@@ -32,5 +32,20 @@ describe('BadgeDetailModal festivalLabel', () => {
   it('renders no festival label when absent', () => {
     render(<BadgeDetailModal badge={badge} onClose={() => {}} showDescription={false} />);
     expect(screen.queryByText('Wacken 2026')).not.toBeInTheDocument();
+    const heading = screen.getByRole('heading', { name: 'test.label' });
+    expect(heading.nextElementSibling?.tagName).not.toBe('P');
+  });
+
+  it('renders no festival element for an empty label', () => {
+    render(
+      <BadgeDetailModal
+        badge={badge}
+        onClose={() => {}}
+        showDescription={false}
+        festivalLabel=""
+      />,
+    );
+    const heading = screen.getByRole('heading', { name: 'test.label' });
+    expect(heading.nextElementSibling?.tagName).not.toBe('P');
   });
 });
