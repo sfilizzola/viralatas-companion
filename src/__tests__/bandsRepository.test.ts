@@ -46,19 +46,19 @@ function mockFestivalResponse(version: string | null) {
     });
   const eq = vi.fn().mockReturnValue({ maybeSingle });
   const select = vi.fn().mockReturnValue({ eq });
-  vi.mocked(supabase.from).mockReturnValue({ select } as ReturnType<typeof supabase.from>);
+  vi.mocked(supabase.from).mockReturnValue({ select } as unknown as ReturnType<typeof supabase.from>);
 }
 
 function mockBandsResponse(bands: unknown[] | null, error: Error | null = null) {
   const order = vi.fn().mockResolvedValue({ data: bands, error });
   const select = vi.fn().mockReturnValue({ order });
-  vi.mocked(supabase.from).mockReturnValue({ select } as ReturnType<typeof supabase.from>);
+  vi.mocked(supabase.from).mockReturnValue({ select } as unknown as ReturnType<typeof supabase.from>);
 }
 
 function mockFestivalUpdate() {
   const eq = vi.fn().mockResolvedValue({ error: null });
   const update = vi.fn().mockReturnValue({ eq });
-  vi.mocked(supabase.from).mockReturnValue({ update } as ReturnType<typeof supabase.from>);
+  vi.mocked(supabase.from).mockReturnValue({ update } as unknown as ReturnType<typeof supabase.from>);
   return { update, eq };
 }
 

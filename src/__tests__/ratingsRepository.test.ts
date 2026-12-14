@@ -36,7 +36,7 @@ describe('ratingsRepository.setRating', () => {
   it('writes to IDB and calls Supabase upsert when online', async () => {
     Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
     const upsert = vi.fn().mockResolvedValue({ error: null });
-    vi.mocked(supabase.from).mockReturnValue({ upsert } as ReturnType<typeof supabase.from>);
+    vi.mocked(supabase.from).mockReturnValue({ upsert } as unknown as ReturnType<typeof supabase.from>);
 
     await ratingsRepository.setRating(USER_ID, BAND_ID, SCORE);
 
@@ -79,7 +79,7 @@ describe('ratingsRepository.clearRating', () => {
     const mockEq2 = vi.fn().mockResolvedValue({ error: null });
     const mockEq1 = vi.fn().mockReturnValue({ eq: mockEq2 });
     const mockDelete = vi.fn().mockReturnValue({ eq: mockEq1 });
-    vi.mocked(supabase.from).mockReturnValue({ delete: mockDelete } as ReturnType<typeof supabase.from>);
+    vi.mocked(supabase.from).mockReturnValue({ delete: mockDelete } as unknown as ReturnType<typeof supabase.from>);
 
     await ratingsRepository.clearRating(USER_ID, BAND_ID);
 
@@ -114,7 +114,7 @@ describe('ratingsRepository.toggleRating', () => {
     vi.mocked(enqueueOfflineBandRating).mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
     const upsert = vi.fn().mockResolvedValue({ error: null });
-    vi.mocked(supabase.from).mockReturnValue({ upsert } as ReturnType<typeof supabase.from>);
+    vi.mocked(supabase.from).mockReturnValue({ upsert } as unknown as ReturnType<typeof supabase.from>);
   });
 
   it('sets rating when no existing score', async () => {
@@ -147,7 +147,7 @@ describe('ratingsRepository.toggleRating', () => {
     const mockEq2 = vi.fn().mockResolvedValue({ error: null });
     const mockEq1 = vi.fn().mockReturnValue({ eq: mockEq2 });
     const mockDelete = vi.fn().mockReturnValue({ eq: mockEq1 });
-    vi.mocked(supabase.from).mockReturnValue({ delete: mockDelete } as ReturnType<typeof supabase.from>);
+    vi.mocked(supabase.from).mockReturnValue({ delete: mockDelete } as unknown as ReturnType<typeof supabase.from>);
 
     await ratingsRepository.toggleRating(USER_ID, BAND_ID, SCORE);
 

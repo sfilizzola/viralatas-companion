@@ -46,7 +46,7 @@ describe('reactionsRepository.toggle', () => {
 
   it('writes to IDB and calls Supabase insert when online and new', async () => {
     const insert = vi.fn().mockResolvedValue({ error: null });
-    vi.mocked(supabase.from).mockReturnValue({ insert } as ReturnType<typeof supabase.from>);
+    vi.mocked(supabase.from).mockReturnValue({ insert } as unknown as ReturnType<typeof supabase.from>);
 
     await reactionsRepository.toggle(ANNOUNCEMENT_ID, USER_ID, EMOJI);
 
@@ -69,7 +69,7 @@ describe('reactionsRepository.toggle', () => {
     const mockEq2 = vi.fn().mockReturnValue({ eq: mockEq3 });
     const mockEq1 = vi.fn().mockReturnValue({ eq: mockEq2 });
     const mockDelete = vi.fn().mockReturnValue({ eq: mockEq1 });
-    vi.mocked(supabase.from).mockReturnValue({ delete: mockDelete } as ReturnType<typeof supabase.from>);
+    vi.mocked(supabase.from).mockReturnValue({ delete: mockDelete } as unknown as ReturnType<typeof supabase.from>);
 
     await reactionsRepository.toggle(ANNOUNCEMENT_ID, USER_ID, EMOJI);
 
