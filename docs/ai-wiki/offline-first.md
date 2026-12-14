@@ -421,7 +421,7 @@ Delete from offline queue:
 | View archive offline | Served from IndexedDB after first profile sync ✓ |
 | Consolidate year offline | Not available — Edge Function requires network ✓ |
 | `festival:reset` | Archive rows untouched in Supabase and IDB ✓ |
-| Re-consolidate same year | Idempotent upsert (`UNIQUE user_id, festival_year, slug`) ✓ |
+| Re-consolidate same year | Idempotent upsert (`UNIQUE (user_id, festival_slug, slug)`) ✓ |
 
 ### Camp location (Phase 45)
 

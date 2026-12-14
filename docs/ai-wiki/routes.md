@@ -382,9 +382,9 @@ The planning tree opens no `/now`-level subscriptions. It re-renders from existi
 - Per-device vest color + layout preferences (localStorage) — hidden with the vest when the flag is off
 
 #### Previously Achieved (Phase 29)
-- **`BadgeHistorySection`** — collapsible archive; **unaffected** by `badges_enabled` (still hidden when IDB history empty)
-- U2 layout: flat `repeat(4, 48px)` grid per year, Oswald localized **Achieved in Wacken {year}** headings, archive historical year chips (24 px enamel diamond)
-- Tap archive patch → `BadgeDetailModal` (label + year chip only; no description/zoom)
+- **`BadgeHistorySection`** — archive, **collapsed by default**; **unaffected** by `badges_enabled` (still hidden when IDB history empty)
+- Layout: header with title + count, localized *N festivals* summary and a peek strip of up to 5 patches; expanded, a vest wall (auto-fill grid of 48 px patches) with the newest Festival first; sticky Festival chip row only when more than one Festival (`All` shows Festival dividers, a Festival chip filters to it)
+- Tap archive patch → `BadgeDetailModal` (label + year chip + Festival label; no description/zoom)
 - Offline after first profile sync (`useUserBadgeHistory` → IDB first)
 
 #### Conflicts (Collapsible)

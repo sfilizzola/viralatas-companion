@@ -16,7 +16,7 @@ All modifications to the AI-readable architectural wiki, discoveries, and correc
 - IndexedDB `DB_VERSION` 15 -> 16: `user_badge_history` keyed `[user_id, festival_slug, slug]`; the store is dropped/recreated when upgrading from < 16 and refilled from Supabase. `normalizeBadgeHistoryRow` / `legacyFestivalSlug/Name` cover legacy rows.
 - `consolidate-year-badges` takes optional `festivalSlug` (default `wacken-<year>`) and writes both columns; `festivalLabel.ts` exports `titleCaseSlug`.
 - Godlike archive preview seeds two Festivals (Wacken 2026 + Hellfest 2027).
-- Wiki: badges, supabase-schema, domain-model, sync-engine, architecture, testing, flows/close-festival.
+- Wiki: badges, supabase-schema, domain-model, sync-engine, architecture, testing, routes, offline-first, flows/close-festival.
 
 ### Architectural Notes
 - `festivalSlug` is a **label only**. Badge scoring stays year-based until Phase 52, so consolidating two Festivals of the same year is not supported yet.
