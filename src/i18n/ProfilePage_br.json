@@ -56,7 +56,9 @@
   "arrivalDayDowWed": "Qua",
   "arrivalDayDowThuPlus": "Qui+",
   "badgeHistoryTitle": "Conquistas Anteriores",
-  "badgeHistoryYear": "Conquistado no Wacken {year}",
-  "badgeHistoryExpand": "expandir",
-  "badgeHistoryCollapse": "recolher"
+  "badgeHistoryFestivalCount": "{count} festivais",
+  "badgeHistoryFestivalCountOne": "1 festival",
+  "badgeHistoryAll": "Todos",
+  "badgeHistoryFilterLabel": "Filtrar por festival",
+  "badgeHistoryToggle": "Mostrar ou ocultar conquistas anteriores"
 }

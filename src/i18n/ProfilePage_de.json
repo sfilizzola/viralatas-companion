@@ -56,7 +56,9 @@
   "arrivalDayDowWed": "Mi",
   "arrivalDayDowThuPlus": "Do+",
   "badgeHistoryTitle": "Frühere Erfolge",
-  "badgeHistoryYear": "Erreicht bei Wacken {year}",
-  "badgeHistoryExpand": "aufklappen",
-  "badgeHistoryCollapse": "einklappen"
+  "badgeHistoryFestivalCount": "{count} Festivals",
+  "badgeHistoryFestivalCountOne": "1 Festival",
+  "badgeHistoryAll": "Alle",
+  "badgeHistoryFilterLabel": "Nach Festival filtern",
+  "badgeHistoryToggle": "Frühere Erfolge ein- oder ausblenden"
 }

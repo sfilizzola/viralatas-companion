@@ -56,7 +56,9 @@
   "arrivalDayDowWed": "Mié",
   "arrivalDayDowThuPlus": "Jue+",
   "badgeHistoryTitle": "Logros Anteriores",
-  "badgeHistoryYear": "Logrado en Wacken {year}",
-  "badgeHistoryExpand": "expandir",
-  "badgeHistoryCollapse": "contraer"
+  "badgeHistoryFestivalCount": "{count} festivales",
+  "badgeHistoryFestivalCountOne": "1 festival",
+  "badgeHistoryAll": "Todos",
+  "badgeHistoryFilterLabel": "Filtrar por festival",
+  "badgeHistoryToggle": "Mostrar u ocultar logros anteriores"
 }

@@ -56,7 +56,9 @@
   "arrivalDayDowWed": "Wed",
   "arrivalDayDowThuPlus": "Thu+",
   "badgeHistoryTitle": "Previously Achieved",
-  "badgeHistoryYear": "Achieved in Wacken {year}",
-  "badgeHistoryExpand": "expand",
-  "badgeHistoryCollapse": "collapse"
+  "badgeHistoryFestivalCount": "{count} festivals",
+  "badgeHistoryFestivalCountOne": "1 festival",
+  "badgeHistoryAll": "All",
+  "badgeHistoryFilterLabel": "Filter by festival",
+  "badgeHistoryToggle": "Show or hide previously achieved badges"
 }

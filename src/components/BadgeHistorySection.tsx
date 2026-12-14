@@ -1,52 +1,87 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import type { BadgeConfig } from '../services/badges/types';
+import type { UserBadgeHistory } from '../types';
+import {
+  ALL_GROUPS_KEY,
+  groupBadgeHistory,
+  historyGroupLabel,
+  historyRowToBadge,
+  peekRows,
+  wallRows,
+  type HistoryGroup,
+} from '../services/badges/historyGroups';
 import { useUserBadgeHistory } from '../hooks/useUserBadgeHistory';
 import { useI18n } from '../lib/i18n';
 import Icon from './icons/Icon';
 import BadgeDetailModal from './BadgeDetailModal';
-import { badgeYearSuffix } from './badges/PatchTile';
+import PatchTile from './badges/PatchTile';
 import styles from './BadgeHistorySection.module.css';
 
 type BadgeHistorySectionProps = Readonly<{
   userId: string;
 }>;
 
-function historyRowToBadge(row: {
-  slug: string;
-  image_path: string;
-  label_key: string;
-  festival_year: number;
-}): BadgeConfig {
-  return {
-    slug: row.slug,
-    imagePath: row.image_path,
-    labelKey: row.label_key,
-    descriptionKey: row.label_key,
-    condition: { type: 'assigned' },
-    year: row.festival_year,
-  };
+type SelectedPatch = {
+  badge: BadgeConfig;
+  festivalLabel: string;
+};
+
+/** Chip labels; the Festival slug is appended only when two names collide. */
+function chipLabels(groups: HistoryGroup[]): Map<string, string> {
+  const nameCounts = new Map<string, number>();
+  for (const group of groups) {
+    const name = historyGroupLabel(group);
+    nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
+  }
+  return new Map(
+    groups.map((group) => {
+      const name = historyGroupLabel(group);
+      const label = (nameCounts.get(name) ?? 0) > 1 ? `${name} (${group.festivalSlug})` : name;
+      return [group.key, label];
+    }),
+  );
 }
 
 export default function BadgeHistorySection({ userId }: BadgeHistorySectionProps) {
   const { t } = useI18n('ProfilePage');
   const { t: tBadges } = useI18n('Badges');
   const { rows, loading } = useUserBadgeHistory(userId);
-  const [open, setOpen] = useState(true);
-  const [selectedBadge, setSelectedBadge] = useState<BadgeConfig | null>(null);
+  const [open, setOpen] = useState(false);
+  const [selectedKey, setSelectedKey] = useState<string>(ALL_GROUPS_KEY);
+  const [selectedPatch, setSelectedPatch] = useState<SelectedPatch | null>(null);
 
-  const grouped = useMemo(() => {
-    const byYear = new Map<number, typeof rows>();
-    for (const row of rows) {
-      const list = byYear.get(row.festival_year) ?? [];
-      list.push(row);
-      byYear.set(row.festival_year, list);
-    }
-    return [...byYear.entries()].sort(([a], [b]) => b - a);
-  }, [rows]);
+  const groups = useMemo(() => groupBadgeHistory(rows), [rows]);
+  const labels = useMemo(() => chipLabels(groups), [groups]);
 
   if (loading || rows.length === 0) return null;
 
-  const toggleLabel = open ? t('badgeHistoryCollapse') : t('badgeHistoryExpand');
+  // Falls back to ALL when the selected Festival is gone after a refresh.
+  const activeKey = groups.some((g) => g.key === selectedKey) ? selectedKey : ALL_GROUPS_KEY;
+  const showChips = groups.length > 1;
+  const activeGroup = groups.find((g) => g.key === activeKey);
+  const festivalCount =
+    groups.length === 1
+      ? t('badgeHistoryFestivalCountOne')
+      : t('badgeHistoryFestivalCount', { count: groups.length });
+  const peek = peekRows(groups);
+
+  function renderPatches(patchRows: UserBadgeHistory[], festivalLabel: string) {
+    return patchRows.map((row) => {
+      const badge = historyRowToBadge(row);
+      const label = tBadges(badge.labelKey);
+      return (
+        <PatchTile
+          key={`${row.festival_slug}-${row.slug}`}
+          badge={badge}
+          animate={false}
+          className={styles.wallPatch}
+          ariaLabel={label}
+          title={label}
+          onClick={() => setSelectedPatch({ badge, festivalLabel })}
+        />
+      );
+    });
+  }
 
   return (
     <section className={styles.section} aria-label={t('badgeHistoryTitle')}>
@@ -55,56 +90,88 @@ export default function BadgeHistorySection({ userId }: BadgeHistorySectionProps
         className={styles.headerBtn}
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
+        aria-label={t('badgeHistoryToggle')}
       >
-        <span className={styles.titleWrap}>
-          <span className={styles.title}>{t('badgeHistoryTitle')}</span>
-          <span className={styles.count}>· {rows.length}</span>
-        </span>
-        <span className={styles.headerMeta}>
-          <span className={styles.toggleHint}>{toggleLabel}</span>
-          <span className={[styles.chevron, open ? styles.chevronOpen : ''].filter(Boolean).join(' ')}>
-            <Icon name="chevron" size={14} />
+        <span className={styles.headerText}>
+          <span className={styles.titleLine}>
+            <span className={styles.title}>{t('badgeHistoryTitle')}</span>
+            <span className={styles.count}>· {rows.length}</span>
           </span>
+          <span className={styles.festivalCount}>{festivalCount}</span>
+        </span>
+        <span className={styles.peek} aria-hidden="true">
+          {peek.map((row) => (
+            <img
+              key={`${row.festival_slug}-${row.slug}`}
+              src={row.image_path}
+              alt=""
+              className={styles.peekImg}
+            />
+          ))}
+        </span>
+        <span className={[styles.chevron, open ? styles.chevronOpen : ''].filter(Boolean).join(' ')}>
+          <Icon name="chevron" size={14} />
         </span>
       </button>
 
       {open && (
         <div className={styles.body}>
-          {grouped.map(([year, yearRows]) => (
-            <div key={year} className={styles.yearGroup}>
-              <h3 className={styles.yearHeading}>{t('badgeHistoryYear', { year })}</h3>
-              <div className={styles.grid}>
-                {yearRows.map((row) => {
-                  const badge = historyRowToBadge(row);
-                  const label = tBadges(badge.labelKey);
-                  return (
-                    <button
-                      key={`${row.festival_year}-${row.slug}`}
-                      type="button"
-                      className={styles.patchBtn}
-                      onClick={() => setSelectedBadge(badge)}
-                      aria-label={label}
-                      title={label}
-                    >
-                      <span className={styles.imgWrapper}>
-                        <img src={badge.imagePath} alt="" className={styles.patchImg} />
-                        <span className={styles.yearChip}>{badgeYearSuffix(year)}</span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+          {showChips && (
+            <div className={styles.chipRow} role="group" aria-label={t('badgeHistoryFilterLabel')}>
+              <button
+                type="button"
+                className={styles.chip}
+                aria-pressed={activeKey === ALL_GROUPS_KEY}
+                onClick={() => setSelectedKey(ALL_GROUPS_KEY)}
+              >
+                <span className={styles.chipFace}>
+                  <span className={styles.chipName}>{t('badgeHistoryAll')}</span>
+                  <span className={styles.chipCount}>{rows.length}</span>
+                </span>
+              </button>
+              {groups.map((group) => {
+                const label = labels.get(group.key) ?? historyGroupLabel(group);
+                return (
+                  <button
+                    key={group.key}
+                    type="button"
+                    className={styles.chip}
+                    aria-pressed={activeKey === group.key}
+                    onClick={() => setSelectedKey(group.key)}
+                    title={label}
+                  >
+                    <span className={styles.chipFace}>
+                      <span className={styles.chipName}>{label}</span>
+                      <span className={styles.chipCount}>{group.rows.length}</span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
-          ))}
+          )}
+
+          <div className={styles.wall}>
+            {activeGroup
+              ? renderPatches(wallRows(groups, activeKey), historyGroupLabel(activeGroup))
+              : groups.map((group) => (
+                  <Fragment key={group.key}>
+                    <h3 className={styles.divider}>
+                      <span className={styles.dividerLabel}>{historyGroupLabel(group)}</span>
+                    </h3>
+                    {renderPatches(group.rows, historyGroupLabel(group))}
+                  </Fragment>
+                ))}
+          </div>
         </div>
       )}
 
-      {selectedBadge && (
+      {selectedPatch && (
         <BadgeDetailModal
-          badge={selectedBadge}
-          onClose={() => setSelectedBadge(null)}
+          badge={selectedPatch.badge}
+          onClose={() => setSelectedPatch(null)}
           showDescription={false}
           showZoom={false}
+          festivalLabel={selectedPatch.festivalLabel}
         />
       )}
     </section>
