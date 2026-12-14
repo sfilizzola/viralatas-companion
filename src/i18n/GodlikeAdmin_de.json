@@ -186,5 +186,16 @@
   "lineupSyncStale": "Offizieller Feed seit Vorschau geändert. Erneut prüfen.",
   "lineupSyncLastChecked": "Zuletzt geprüft: {time}",
   "lineupSyncReviewDetails": "Details anzeigen",
-  "lineupSyncHideDetails": "Details ausblenden"
+  "lineupSyncHideDetails": "Details ausblenden",
+  "closeFestivalTitle": "Vergangenes Festival schließen",
+  "closeFestivalDescription": "Beim Schließen wird das Festival für alle vira-latas ausgeblendet und von ihren Geräten entfernt. Ihre Badges bleiben erhalten. Du kannst es später wieder öffnen.",
+  "closeFestivalAction": "Festival schließen",
+  "closeFestivalConfirm": "Ja, schließen",
+  "closeFestivalClosedHeading": "Geschlossene Festivals",
+  "closeFestivalReopen": "Wieder öffnen",
+  "closeFestivalErrorNotEnded": "Dieses Festival ist noch nicht zu Ende.",
+  "closeFestivalErrorNotConsolidated": "Die Badges dieses Festivals sind noch nicht konsolidiert. Konsolidiere sie zuerst.",
+  "closeFestivalErrorOffline": "Du bist offline. Versuche es erneut, wenn du verbunden bist.",
+  "closeFestivalErrorGeneric": "Aktion fehlgeschlagen. Versuche es erneut.",
+  "closeFestivalModalTitle": "{name} schließen?"
 }
