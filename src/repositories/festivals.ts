@@ -27,6 +27,7 @@ function asFestival(row: Record<string, unknown>): Festival {
     ends_at: row.ends_at as string,
     features: (row.features ?? {}) as Festival['features'],
     cache_version: row.cache_version as string,
+    closed_at: (row.closed_at ?? null) as string | null,
   };
 }
 
@@ -36,6 +37,23 @@ async function syncCatalog(): Promise<Festival[]> {
   const catalog = (data ?? []).map((row) => asFestival(row as Record<string, unknown>));
   await saveFestivalCatalog(catalog);
   return catalog;
+}
+
+async function callFestivalRpc(name: 'close_festival' | 'reopen_festival', festivalId: string): Promise<void> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    throw new Error('offline');
+  }
+  const { error } = await supabase.rpc(name, { p_festival_id: festivalId });
+  if (error) throw error;
+  await syncCatalog();
+}
+
+async function closeFestival(festivalId: string): Promise<void> {
+  await callFestivalRpc('close_festival', festivalId);
+}
+
+async function reopenFestival(festivalId: string): Promise<void> {
+  await callFestivalRpc('reopen_festival', festivalId);
 }
 
 async function setRunningOrder(festivalId: string, enabled: boolean): Promise<Festival> {
@@ -134,6 +152,17 @@ async function setActiveFestival(userId: string, festivalId: string): Promise<vo
     throw new Error('Not a festival member');
   }
 
+  const { data: festival, error: festivalError } = await supabase
+    .from('festivals')
+    .select('*')
+    .eq('id', festivalId)
+    .single();
+  if (festivalError) throw festivalError;
+
+  if ((festival as { closed_at?: string | null } | null)?.closed_at) {
+    throw new Error('Festival is closed');
+  }
+
   await clearActiveFestivalPack();
 
   const { error: userError } = await supabase
@@ -141,13 +170,6 @@ async function setActiveFestival(userId: string, festivalId: string): Promise<vo
     .update({ active_festival_id: festivalId })
     .eq('id', userId);
   if (userError) throw userError;
-
-  const { data: festival, error: festivalError } = await supabase
-    .from('festivals')
-    .select('*')
-    .eq('id', festivalId)
-    .single();
-  if (festivalError) throw festivalError;
 
   const cacheVersion = (festival as { cache_version?: string } | null)?.cache_version ?? '1';
   await setActiveFestivalId(festivalId);
@@ -158,6 +180,8 @@ async function setActiveFestival(userId: string, festivalId: string): Promise<vo
 export const festivalsRepository = {
   syncCatalog,
   setRunningOrder,
+  closeFestival,
+  reopenFestival,
   syncMyMemberships,
   fetchServerActiveFestivalId,
   optIn,

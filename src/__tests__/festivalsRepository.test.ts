@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => {
   const mockMaybeSingle = vi.fn();
   const mockSingle = vi.fn();
   const mockFrom = vi.fn();
+  const mockRpc = vi.fn();
 
   const mockClearActiveFestivalPack = vi.fn().mockResolvedValue(undefined);
   const mockSetActiveFestivalId = vi.fn().mockResolvedValue(undefined);
@@ -35,6 +36,7 @@ const mocks = vi.hoisted(() => {
     mockMaybeSingle,
     mockSingle,
     mockFrom,
+    mockRpc,
     mockClearActiveFestivalPack,
     mockSetActiveFestivalId,
     mockSetActiveFestivalCacheVersion,
@@ -53,7 +55,7 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock('../lib/supabase', () => ({
-  supabase: { from: mocks.mockFrom },
+  supabase: { from: mocks.mockFrom, rpc: mocks.mockRpc },
 }));
 
 vi.mock('../lib/db/festivals', () => ({
@@ -193,9 +195,19 @@ describe('festivalsRepository.syncCatalog', () => {
         ends_at: '2026-08-02T03:00:00+02:00',
         features: { metal_place: true, duck: false },
         cache_version: 'cv-42',
+        closed_at: null,
       },
     ]);
     expect(mocks.mockSaveFestivalCatalog).toHaveBeenCalledWith(result);
+  });
+
+  it('maps closed_at when present', async () => {
+    const select = vi
+      .fn()
+      .mockResolvedValue({ data: [{ ...FESTIVAL, closed_at: '2026-09-01T00:00:00Z' }], error: null });
+    mocks.mockFrom.mockImplementation(() => ({ select }));
+    const result = await festivalsRepository.syncCatalog();
+    expect(result[0].closed_at).toBe('2026-09-01T00:00:00Z');
   });
 });
 
@@ -233,7 +245,7 @@ describe('festivalsRepository.setRunningOrder', () => {
       }),
     );
     expect(eq).toHaveBeenCalledWith('id', FESTIVAL_ID);
-    expect(mocks.mockSaveFestivalCatalog).toHaveBeenLastCalledWith([remoteRow]);
+    expect(mocks.mockSaveFestivalCatalog).toHaveBeenLastCalledWith([{ ...remoteRow, closed_at: null }]);
     expect(mocks.mockSetActiveFestivalCacheVersion).toHaveBeenCalledWith(expect.any(String));
   });
 
@@ -437,5 +449,75 @@ describe('festivalsRepository.loadActivePack', () => {
     expect(mocks.mockMissedSync).toHaveBeenCalledWith(USER_ID, FESTIVAL_ID);
     expect(mocks.mockRatingsSync).toHaveBeenCalledWith(FESTIVAL_ID);
     expect(mocks.mockUsersSync).toHaveBeenCalledWith(FESTIVAL_ID);
+  });
+});
+
+describe.each([
+  ['closeFestival', 'close_festival'],
+  ['reopenFestival', 'reopen_festival'],
+] as const)('festivalsRepository.%s', (fn, rpcName) => {
+  beforeEach(() => {
+    Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
+    mocks.mockRpc.mockResolvedValue({ data: null, error: null });
+    const select = vi.fn().mockResolvedValue({ data: [FESTIVAL], error: null });
+    mocks.mockFrom.mockImplementation(() => ({ select }));
+  });
+
+  it('calls the RPC then refreshes the catalog', async () => {
+    await festivalsRepository[fn](FESTIVAL_ID);
+    expect(mocks.mockRpc).toHaveBeenCalledWith(rpcName, { p_festival_id: FESTIVAL_ID });
+    expect(mocks.mockFrom).toHaveBeenCalledWith('festivals');
+    expect(mocks.mockSaveFestivalCatalog).toHaveBeenCalled();
+  });
+
+  it('propagates the RPC error message', async () => {
+    mocks.mockRpc.mockResolvedValue({ data: null, error: { message: 'badges_not_consolidated' } });
+    await expect(festivalsRepository[fn](FESTIVAL_ID)).rejects.toMatchObject({
+      message: 'badges_not_consolidated',
+    });
+    expect(mocks.mockSaveFestivalCatalog).not.toHaveBeenCalled();
+  });
+
+  it('throws offline without calling the RPC', async () => {
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+    await expect(festivalsRepository[fn](FESTIVAL_ID)).rejects.toThrow('offline');
+    expect(mocks.mockRpc).not.toHaveBeenCalled();
+    Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
+  });
+});
+
+describe('festivalsRepository.setActiveFestival (closed)', () => {
+  it('rejects a closed festival and does not set it active', async () => {
+    mocks.mockMaybeSingle.mockResolvedValue({ data: MEMBERSHIP, error: null });
+    mocks.mockSingle.mockResolvedValue({
+      data: { ...FESTIVAL, closed_at: '2026-09-01T00:00:00Z' },
+      error: null,
+    });
+    mocks.mockFrom.mockImplementation((table: string) => {
+      if (table === 'festival_memberships') {
+        return {
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({ maybeSingle: mocks.mockMaybeSingle }),
+            }),
+          }),
+        };
+      }
+      if (table === 'festivals') {
+        return {
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({ single: mocks.mockSingle }),
+          }),
+        };
+      }
+      return {
+        update: vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) }),
+      };
+    });
+
+    await expect(
+      festivalsRepository.setActiveFestival(USER_ID, FESTIVAL_ID),
+    ).rejects.toThrow('Festival is closed');
+    expect(mocks.mockSetActiveFestivalId).not.toHaveBeenCalled();
   });
 });
