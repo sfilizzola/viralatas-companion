@@ -6,7 +6,7 @@ On-demand context for Claude Code agents and subagents. **CLAUDE.md** is the fas
 
 ## Artifact layout (local scratch vs committed truth)
 
-**Gitignored local scratch** — entire `docs/superpowers/` tree; never commit.
+**Committed:** `docs/superpowers/specs/` and `plans/` (provenance for the wiki). **Gitignored local scratch:** `prototypes/`, `arch_problems/`, `README.md`.
 
 | Subfolder | Skill / use | Naming |
 |-----------|-------------|--------|
@@ -87,7 +87,7 @@ Local inventory (optional): `docs/superpowers/README.md` (gitignored).
 | `frontend-design` | `wiki-curator` (subagent) | Meaningful UI ship — update wiki + DS |
 | Any code change | `wiki-curator` | Before phase close |
 
-After ship, **wiki-curator** updates `docs/ai-wiki/` and `public/vira-lata-ds.html`; do not commit `docs/superpowers/`.
+After ship, **wiki-curator** updates `docs/ai-wiki/` and `public/vira-lata-ds.html`; commit new `docs/superpowers/specs/` and `plans/`; never `prototypes/`.
 
 ---
 
