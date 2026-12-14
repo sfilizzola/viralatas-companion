@@ -73,6 +73,42 @@ describe('CloseFestivalSection', () => {
     expect(await screen.findByText(copy)).toBeTruthy();
   });
 
+  it.each([
+    ['badges_not_consolidated', 'closeFestivalErrorNotConsolidated'],
+    ['festival_not_ended', 'closeFestivalErrorNotEnded'],
+    ['weird', 'closeFestivalErrorGeneric'],
+  ])('maps plain-object error %s to %s', async (message, copy) => {
+    vi.mocked(festivalsRepository.closeFestival).mockRejectedValue({ message });
+    render(<CloseFestivalSection t={t} />);
+    fireEvent.click(screen.getByText('closeFestivalAction'));
+    fireEvent.click(screen.getByText('closeFestivalConfirm'));
+    expect(await screen.findByText(copy)).toBeTruthy();
+  });
+
+  it('disables buttons while the RPC is pending', async () => {
+    let resolve!: () => void;
+    vi.mocked(festivalsRepository.closeFestival).mockReturnValue(
+      new Promise<void>((r) => {
+        resolve = r;
+      }),
+    );
+    render(<CloseFestivalSection t={t} />);
+    fireEvent.click(screen.getByText('closeFestivalAction'));
+    fireEvent.click(screen.getByText('closeFestivalConfirm'));
+    await waitFor(() => {
+      expect((screen.getByText('closeFestivalAction') as HTMLButtonElement).disabled).toBe(true);
+      expect((screen.getByText('closeFestivalReopen') as HTMLButtonElement).disabled).toBe(true);
+    });
+    resolve();
+  });
+
+  it('shows an error when reopen fails', async () => {
+    vi.mocked(festivalsRepository.reopenFestival).mockRejectedValue({ message: 'not_godlike' });
+    render(<CloseFestivalSection t={t} />);
+    fireEvent.click(screen.getByText('closeFestivalReopen'));
+    expect(await screen.findByText('closeFestivalErrorGeneric')).toBeTruthy();
+  });
+
   it('lists closed festivals with reopen', async () => {
     vi.mocked(festivalsRepository.reopenFestival).mockResolvedValue(undefined);
     render(<CloseFestivalSection t={t} />);

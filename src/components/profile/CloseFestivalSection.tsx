@@ -11,7 +11,8 @@ type CloseFestivalSectionProps = Readonly<{
 }>;
 
 function errorKey(err: unknown): string {
-  const message = err instanceof Error ? err.message : '';
+  const raw = (err as { message?: unknown } | null | undefined)?.message;
+  const message = typeof raw === 'string' ? raw : '';
   switch (message) {
     case 'festival_not_ended':
       return 'closeFestivalErrorNotEnded';
