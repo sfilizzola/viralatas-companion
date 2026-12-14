@@ -4,6 +4,27 @@ All modifications to the AI-readable architectural wiki, discoveries, and correc
 
 ---
 
+## 2026-12-14 (Unphased — Close a past Festival)
+
+### Added
+- Migration `20261214000000_festival_closed_at.sql` (not yet applied): `festivals.closed_at`, godlike `close_festival` / `reopen_festival` RPCs, membership insert policy blocks closed Festivals.
+- `src/lib/festivalClosure.ts` (`isClosed`, `openFestivals`, `closedFestivals`), `festivalsRepository.closeFestival/reopenFestival/purgeIfActiveClosed`, `countPendingFestivalQueueItems()`, `closedCatalog` on `ActiveFestivalContext`.
+- Godlike `CloseFestivalSection` (Profile admin) with confirm modal, Closed list and Reopen; `closeFestival*` strings in `GodlikeAdmin_{br,en,es,de}.json`.
+- Wiki: `flows/close-festival.md`; domain-model, supabase-schema, sync-engine, routes updated.
+
+### Changed
+- `/festivals` and Active Festival switching use the open-only `catalog`; `setActiveFestival` refuses closed Festivals.
+- Version bumped to 1.6.0 (`src/version.ts` only).
+
+### Architectural Notes
+- The `festivals` SELECT policy is unchanged on purpose: clients must see `closed_at` to purge; hiding is client-side.
+- Client purge order: flush queue, require 0 pending, clear pack, clear active id. Offline or failed flush waits; hydrate reconcile is skipped while a closed Active Festival is pending.
+- `user_badge_history` and the badge archive UI are untouched.
+- The close guard is a temporary slug check (`wacken-<year>` + consolidated rows). Phase 52 (multi-festival badges) replaces it.
+- Known limitation: a permanently server-rejected queued item keeps the pending count above 0, so the purge never completes (no dead-letter policy yet).
+
+---
+
 ## 2026-12-14 (Unphased — 2027 Announcement Lineup refresh)
 
 ### Added

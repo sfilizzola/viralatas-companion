@@ -80,6 +80,7 @@ type Festival = {
   ends_at: string;
   features: FestivalFeatures;   // optional capabilities; core schedule/picks/mural always on
   cache_version: string;        // Festival cache version (pack invalidation token)
+  closed_at: string | null;     // set = Festival closed (hidden from vira-latas); null/missing = open
 };
 ```
 
@@ -99,11 +100,15 @@ type Festival = {
 - No client INSERT/DELETE (ops / service role)
 - **Godlike exception:** UPDATE `features` + `cache_version` only (column GRANT after table UPDATE revoke) — Lineup era flip either direction and pack invalidation
 - Godlike does **not** bypass membership for normal PWA reads/writes — must Join like anyone else
+- `closed_at` is written only through the godlike `close_festival` / `reopen_festival` RPCs (the column GRANT is unchanged: still only `features`, `cache_version`)
 
 **Lifecycle:**
 1. Ops seeds Festival rows (`supabase/seed/festivals.ts`, demo festivals, etc.)
 2. Cutover backfill grants membership on `wacken-2026` to existing accounts
 3. New accounts after cutover start with **no** memberships — Join from `/festivals`
+4. **Closing** (godlike, Profile admin): after a Festival has ended and its badges are consolidated, godlike closes it (`closed_at = now()`). The client filters closed Festivals out of the `/festivals` catalog (`catalog`; godlike sees them in `closedCatalog`), cannot Join or Activate them, and purges the local pack of a closed Active Festival (flush queued writes first). Server rows (bands, picks, announcements, memberships) are **not** deleted. Godlike can **reopen** (`closed_at = null`); clients re-see it and can Join/Activate again, rebuilding the pack from the server.
+5. **Badges are untouched by closing.** `user_badge_history` (UserBadgeHistory), its IDB store and `BadgeHistorySection` live outside the Active Festival pack and keep showing on `/profile`.
+6. **Temporary guard (until Phase 52):** `close_festival` only allows a Festival whose slug is `wacken-<end year>` and that has `user_badge_history` rows for that year, because consolidation is year-based and Wacken-only today. Phase 52 (multi-festival badges) replaces this slug check with a per-Festival consolidation check. Flow: [flows/close-festival.md](flows/close-festival.md).
 
 ---
 

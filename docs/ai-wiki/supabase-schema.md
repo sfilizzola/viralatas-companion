@@ -45,6 +45,7 @@ CREATE TABLE public.festivals (
   features jsonb NOT NULL DEFAULT '{}'::jsonb,
   cache_version text NOT NULL DEFAULT '1',
   created_at timestamptz NOT NULL DEFAULT now()
+  -- closed_at timestamptz (nullable) added by 20261214000000_festival_closed_at.sql
 );
 ```
 
@@ -57,6 +58,13 @@ CREATE TABLE public.festivals (
 - No client INSERT/DELETE (ops / service role)
 - `festivals_update_godlike_features` — UPDATE for godlike (`role = 'godlike'`). Column privileges: `REVOKE UPDATE ON festivals FROM authenticated` then `GRANT UPDATE (features, cache_version)` — unblocks Lineup era flip and `invalidateCacheForAllUsers()`.
 - **Ops create/update:** `npm run seed:festival` — see [add-festival-ops.md](add-festival-ops.md)
+
+**Closing (migration `20261214000000_festival_closed_at.sql`)**: adds `festivals.closed_at timestamptz` (null = open). The column GRANT is unchanged (`features`, `cache_version` only), so clients cannot write it; two `SECURITY DEFINER` RPCs (`EXECUTE` granted to `authenticated`, revoked from public) own it:
+- `close_festival(p_festival_id uuid)` — godlike only. Idempotent (`closed_at = coalesce(closed_at, now())`). Errors: `not_godlike` (42501), `festival_not_found` (P0002), `festival_not_ended` (P0001, `ends_at` not past), `badges_not_consolidated` (P0001). **Temporary guard until Phase 52:** requires `slug = 'wacken-' || <ends_at year in festival timezone>` and ≥1 `user_badge_history` row for that `festival_year`; Phase 52 (multi-festival badges) replaces it.
+- `reopen_festival(p_festival_id uuid)` — godlike only (`not_godlike`); sets `closed_at = null`.
+- `festival_memberships_insert_own` now also requires the Festival to have `closed_at is null` (nobody can Join a closed Festival).
+- `festivals_select_authenticated` is **unchanged on purpose**: closed rows stay readable so a client can see `closed_at` and purge. A hidden row would be indistinguishable from "offline" and give no reliable purge signal. Hiding from the list is client-side (`src/lib/festivalClosure.ts`). Existing memberships stay.
+- The migration is applied by the user; agents never run `supabase db push`.
 
 **Festival cache version**: Clients compare `festivals.cache_version` for the **Active Festival** against the local pack marker (`meta.active_festival_cache_version`). Mismatch → `clearActiveFestivalPack()` + reload that Festival only. Supersedes global `app_config.cache_version` as the pack invalidation token for multi-festival.
 
@@ -837,8 +845,8 @@ npm run festival:reset -- --with-bands --force
 
 | Table | Select | Insert | Update | Delete |
 |-------|--------|--------|--------|--------|
-| `festivals` | Authenticated | — (ops) | Godlike (`features`, `cache_version` only) | — (ops) |
-| `festival_memberships` | Own + peer members | Own | — | Own |
+| `festivals` | Authenticated | — (ops) | Godlike (`features`, `cache_version` only; `closed_at` via RPCs) | — (ops) |
+| `festival_memberships` | Own + peer members | Own (Festival must be open) | — | Own |
 | `users` | All | (via trigger) | Own (+ active_festival membership check) | (via trigger) |
 | `bands` | Festival members | Godlike | Godlike | Godlike |
 | `user_picks` | Festival members | Own + member | — | Own + member |
