@@ -749,6 +749,16 @@
   letter-spacing: 0.02em;
 }
 
+.modalFestival {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+  margin: 0;
+  text-align: center;
+}
+
 .modalDesc {
   font-size: 0.875rem;
   line-height: 1.5;

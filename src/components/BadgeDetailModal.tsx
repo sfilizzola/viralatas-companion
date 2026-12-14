@@ -12,6 +12,8 @@ type BadgeDetailModalProps = {
   /** History archive (M2): label + year chip only. */
   showDescription?: boolean;
   showZoom?: boolean;
+  /** History archive: Festival name shown under the badge label. */
+  festivalLabel?: string;
 };
 
 export default function BadgeDetailModal({
@@ -20,6 +22,7 @@ export default function BadgeDetailModal({
   footer,
   showDescription = true,
   showZoom = true,
+  festivalLabel,
 }: BadgeDetailModalProps) {
   const { t } = useI18n('Badges');
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -57,6 +60,7 @@ export default function BadgeDetailModal({
           )}
         </div>
         <h3 className={styles.modalName}>{label}</h3>
+        {festivalLabel && <p className={styles.modalFestival}>{festivalLabel}</p>}
         {showDescription && (
           <p className={styles.modalDesc}>{t(badge.descriptionKey)}</p>
         )}
