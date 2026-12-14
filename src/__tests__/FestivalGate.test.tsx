@@ -138,6 +138,22 @@ describe('FestivalGate', () => {
   });
 });
 
+describe('FestivalGate with only a closed membership', () => {
+  it('redirects to /festivals once (no loop, no crash) when active id is null', () => {
+    mocks.useActiveFestival.mockReturnValue({
+      ready: true,
+      memberships: [{ user_id: 'u1', festival_id: 'closed-1', opted_in_at: '2026-01-01T00:00:00Z' }],
+      activeFestivalId: null,
+      festival: null,
+      catalog: [],
+      closedCatalog: [{ ...wacken, id: 'closed-1', closed_at: '2026-09-01T00:00:00Z' }],
+    });
+    renderGate();
+    expect(screen.getByText('festivals catalog')).toBeInTheDocument();
+    expect(screen.queryByText('festival content')).not.toBeInTheDocument();
+  });
+});
+
 describe('FeatureRoute', () => {
   it('renders children when the festival has the feature', () => {
     renderFeatureRoute('map', wacken);

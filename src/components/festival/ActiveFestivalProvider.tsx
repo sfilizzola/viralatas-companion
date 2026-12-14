@@ -16,6 +16,7 @@ import {
 import { FESTIVAL_CATALOG_CHANGED_EVENT } from '../../lib/db/events';
 import { useAuth } from '../../hooks/useAuth';
 import { festivalsRepository } from '../../repositories/festivals';
+import { closedFestivals, isClosed, openFestivals } from '../../lib/festivalClosure';
 import type { Festival, FestivalFeatures, FestivalMembership } from '../../types';
 
 export type ActiveFestivalContextValue = {
@@ -23,6 +24,8 @@ export type ActiveFestivalContextValue = {
   features: FestivalFeatures;
   memberships: FestivalMembership[];
   catalog: Festival[];
+  /** Closed Festivals (memberships stay; no Active Festival allowed). */
+  closedCatalog: Festival[];
   setActive: (festivalId: string) => Promise<void>;
   optIn: (festivalId: string) => Promise<void>;
   optOut: (festivalId: string) => Promise<void>;
@@ -35,6 +38,7 @@ const DEFAULT_VALUE: ActiveFestivalContextValue = {
   features: {},
   memberships: [],
   catalog: [],
+  closedCatalog: [],
   setActive: async () => {},
   optIn: async () => {},
   optOut: async () => {},
@@ -49,7 +53,7 @@ export function ActiveFestivalProvider({ children }: Readonly<{ children: ReactN
   const userId = user?.id ?? null;
 
   const [ready, setReady] = useState(false);
-  const [catalog, setCatalog] = useState<Festival[]>([]);
+  const [fullCatalog, setFullCatalog] = useState<Festival[]>([]);
   const [memberships, setMemberships] = useState<FestivalMembership[]>([]);
   const [activeFestivalId, setActiveFestivalIdState] = useState<string | null>(null);
   /** Prevents re-entrant pack switch while hydrate is already reconciling server active id. */
@@ -70,6 +74,14 @@ export function ActiveFestivalProvider({ children }: Readonly<{ children: ReactN
       // Offline / sync failure — keep IDB catalog + memberships.
     }
 
+    try {
+      if (await festivalsRepository.purgeIfActiveClosed(uid, nextCatalog)) {
+        activeId = null;
+      }
+    } catch {
+      // Keep local pack; next hydrate retries.
+    }
+
     if (
       typeof navigator !== 'undefined' &&
       navigator.onLine &&
@@ -77,7 +89,14 @@ export function ActiveFestivalProvider({ children }: Readonly<{ children: ReactN
     ) {
       try {
         const serverId = await festivalsRepository.fetchServerActiveFestivalId(uid);
-        if (serverId !== activeId) {
+        const serverFestival = serverId ? nextCatalog.find((f) => f.id === serverId) : undefined;
+        const serverClosed = serverFestival !== undefined && isClosed(serverFestival);
+        const localFestival = activeId ? nextCatalog.find((f) => f.id === activeId) : undefined;
+        const localClosed = localFestival !== undefined && isClosed(localFestival);
+        if (serverClosed || localClosed) {
+          // A closed Festival cannot be active, and a closed local active id is owned by
+          // the purge (it must flush queued writes first): do not reconcile here.
+        } else if (serverId !== activeId) {
           if (serverId) {
             reconcilingActiveRef.current = true;
             try {
@@ -98,7 +117,7 @@ export function ActiveFestivalProvider({ children }: Readonly<{ children: ReactN
       }
     }
 
-    setCatalog(nextCatalog);
+    setFullCatalog(nextCatalog);
     setMemberships(nextMemberships);
     setActiveFestivalIdState(activeId);
     setReady(true);
@@ -106,7 +125,7 @@ export function ActiveFestivalProvider({ children }: Readonly<{ children: ReactN
 
   useEffect(() => {
     if (!userId) {
-      setCatalog([]);
+      setFullCatalog([]);
       setMemberships([]);
       setActiveFestivalIdState(null);
       setReady(true);
@@ -125,7 +144,7 @@ export function ActiveFestivalProvider({ children }: Readonly<{ children: ReactN
 
   useEffect(() => {
     const refreshCatalog = () => {
-      void loadFestivalCatalog().then(setCatalog);
+      void loadFestivalCatalog().then(setFullCatalog);
     };
     window.addEventListener(FESTIVAL_CATALOG_CHANGED_EVENT, refreshCatalog);
     return () => window.removeEventListener(FESTIVAL_CATALOG_CHANGED_EVENT, refreshCatalog);
@@ -158,9 +177,12 @@ export function ActiveFestivalProvider({ children }: Readonly<{ children: ReactN
     [userId, hydrate],
   );
 
+  const catalog = useMemo(() => openFestivals(fullCatalog), [fullCatalog]);
+  const closedCatalog = useMemo(() => closedFestivals(fullCatalog), [fullCatalog]);
+
   const festival = useMemo(
-    () => (activeFestivalId ? (catalog.find((f) => f.id === activeFestivalId) ?? null) : null),
-    [catalog, activeFestivalId],
+    () => (activeFestivalId ? (fullCatalog.find((f) => f.id === activeFestivalId) ?? null) : null),
+    [fullCatalog, activeFestivalId],
   );
 
   const features = festival?.features ?? {};
@@ -171,13 +193,14 @@ export function ActiveFestivalProvider({ children }: Readonly<{ children: ReactN
       features,
       memberships,
       catalog,
+      closedCatalog,
       setActive,
       optIn,
       optOut,
       ready,
       activeFestivalId,
     }),
-    [festival, features, memberships, catalog, setActive, optIn, optOut, ready, activeFestivalId],
+    [festival, features, memberships, catalog, closedCatalog, setActive, optIn, optOut, ready, activeFestivalId],
   );
 
   return (

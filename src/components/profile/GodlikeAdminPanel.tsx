@@ -18,6 +18,7 @@ import { DUCK_QUACK_EVENT } from '../../hooks/useDuckNotifications';
 import TimeTravelSection from './TimeTravelSection';
 import TestBadgeSection from './TestBadgeSection';
 import ConsolidateBadgesSection from './ConsolidateBadgesSection';
+import CloseFestivalSection from './CloseFestivalSection';
 import CacheResetSection from './CacheResetSection';
 import RunningOrderSection from './RunningOrderSection';
 import LineupSyncSection from './LineupSyncSection';
@@ -209,6 +210,7 @@ export default function GodlikeAdminPanel({ userId }: GodlikeAdminPanelProps) {
 
             <TimeTravelSection t={t} language={language} />
             <ConsolidateBadgesSection t={t} />
+            <CloseFestivalSection t={t} />
             <TestBadgeSection t={t} user={user!} />
           </div>
         </div>

@@ -18,6 +18,7 @@ export type Festival = {
   ends_at: string;
   features: FestivalFeatures;
   cache_version: string;
+  closed_at?: string | null;
 };
 
 export type FestivalMembership = {

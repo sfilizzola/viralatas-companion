@@ -34,6 +34,7 @@ const mocks = vi.hoisted(() => ({
   loadFestivalCatalog: vi.fn(),
   loadFestivalMemberships: vi.fn(),
   fetchServerActiveFestivalId: vi.fn(),
+  purgeIfActiveClosed: vi.fn(),
   useAuth: vi.fn(),
 }));
 
@@ -49,6 +50,7 @@ vi.mock('../repositories/festivals', () => ({
     optOut: mocks.optOut,
     setActiveFestival: mocks.setActiveFestival,
     fetchServerActiveFestivalId: mocks.fetchServerActiveFestivalId,
+    purgeIfActiveClosed: mocks.purgeIfActiveClosed,
   },
 }));
 
@@ -85,6 +87,7 @@ beforeEach(() => {
   mocks.syncCatalog.mockResolvedValue([FESTIVAL]);
   mocks.syncMyMemberships.mockResolvedValue([MEMBERSHIP]);
   mocks.fetchServerActiveFestivalId.mockResolvedValue(FESTIVAL_ID);
+  mocks.purgeIfActiveClosed.mockResolvedValue(false);
   mocks.optIn.mockResolvedValue(undefined);
   mocks.optOut.mockResolvedValue(undefined);
   mocks.setActiveFestival.mockResolvedValue(undefined);

@@ -186,5 +186,16 @@
   "lineupSyncStale": "O feed oficial mudou desde a prévia. Confira de novo.",
   "lineupSyncLastChecked": "Última conferência: {time}",
   "lineupSyncReviewDetails": "Ver detalhes",
-  "lineupSyncHideDetails": "Ocultar detalhes"
+  "lineupSyncHideDetails": "Ocultar detalhes",
+  "closeFestivalTitle": "Encerrar um Festival passado",
+  "closeFestivalDescription": "Encerrar um Festival o esconde de todos os vira-latas e o remove dos aparelhos deles. Os badges são mantidos. Você pode reabrir depois.",
+  "closeFestivalAction": "Encerrar Festival",
+  "closeFestivalConfirm": "Sim, encerrar",
+  "closeFestivalClosedHeading": "Festivais encerrados",
+  "closeFestivalReopen": "Reabrir",
+  "closeFestivalErrorNotEnded": "Este Festival ainda não terminou.",
+  "closeFestivalErrorNotConsolidated": "Os badges deste Festival ainda não foram consolidados. Consolide primeiro.",
+  "closeFestivalErrorOffline": "Você está offline. Tente de novo quando estiver conectado.",
+  "closeFestivalErrorGeneric": "Não foi possível concluir a ação. Tente de novo.",
+  "closeFestivalModalTitle": "Encerrar {name}?"
 }

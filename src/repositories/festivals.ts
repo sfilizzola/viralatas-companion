@@ -1,6 +1,7 @@
 import {
   clearActiveFestivalId,
   clearActiveFestivalPack,
+  countPendingFestivalQueueItems,
   getActiveFestivalId,
   saveFestivalCatalog,
   saveFestivalMemberships,
@@ -8,6 +9,7 @@ import {
   setActiveFestivalId,
 } from '../lib/db/festivals';
 import { supabase } from '../lib/supabase';
+import { isClosed } from '../lib/festivalClosure';
 import type { Festival, FestivalMembership } from '../types';
 import { announcementsRepository } from './announcements';
 import { bandsRepository } from './bands';
@@ -27,6 +29,7 @@ function asFestival(row: Record<string, unknown>): Festival {
     ends_at: row.ends_at as string,
     features: (row.features ?? {}) as Festival['features'],
     cache_version: row.cache_version as string,
+    closed_at: (row.closed_at ?? null) as string | null,
   };
 }
 
@@ -36,6 +39,23 @@ async function syncCatalog(): Promise<Festival[]> {
   const catalog = (data ?? []).map((row) => asFestival(row as Record<string, unknown>));
   await saveFestivalCatalog(catalog);
   return catalog;
+}
+
+async function callFestivalRpc(name: 'close_festival' | 'reopen_festival', festivalId: string): Promise<void> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    throw new Error('offline');
+  }
+  const { error } = await supabase.rpc(name, { p_festival_id: festivalId });
+  if (error) throw error;
+  await syncCatalog();
+}
+
+async function closeFestival(festivalId: string): Promise<void> {
+  await callFestivalRpc('close_festival', festivalId);
+}
+
+async function reopenFestival(festivalId: string): Promise<void> {
+  await callFestivalRpc('reopen_festival', festivalId);
 }
 
 async function setRunningOrder(festivalId: string, enabled: boolean): Promise<Festival> {
@@ -134,6 +154,17 @@ async function setActiveFestival(userId: string, festivalId: string): Promise<vo
     throw new Error('Not a festival member');
   }
 
+  const { data: festival, error: festivalError } = await supabase
+    .from('festivals')
+    .select('*')
+    .eq('id', festivalId)
+    .single();
+  if (festivalError) throw festivalError;
+
+  if ((festival as { closed_at?: string | null } | null)?.closed_at) {
+    throw new Error('Festival is closed');
+  }
+
   await clearActiveFestivalPack();
 
   const { error: userError } = await supabase
@@ -142,22 +173,51 @@ async function setActiveFestival(userId: string, festivalId: string): Promise<vo
     .eq('id', userId);
   if (userError) throw userError;
 
-  const { data: festival, error: festivalError } = await supabase
-    .from('festivals')
-    .select('*')
-    .eq('id', festivalId)
-    .single();
-  if (festivalError) throw festivalError;
-
   const cacheVersion = (festival as { cache_version?: string } | null)?.cache_version ?? '1';
   await setActiveFestivalId(festivalId);
   await setActiveFestivalCacheVersion(cacheVersion);
   await loadActivePack(userId, festivalId);
 }
 
+/**
+ * Drop the local pack when the Active Festival has been closed. Only runs online and
+ * after offline queues flush (never drops queued writes). Returns true if purged.
+ * syncCoordinator is imported lazily: it imports the repositories index, which
+ * re-exports this module (import cycle otherwise).
+ */
+async function purgeIfActiveClosed(userId: string, catalog: Festival[]): Promise<boolean> {
+  const activeId = await getActiveFestivalId();
+  if (!activeId) return false;
+  const active = catalog.find((festival) => festival.id === activeId);
+  if (!active || !isClosed(active)) return false;
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return false;
+
+  try {
+    const { runReconnectSync } = await import('../lib/syncCoordinator');
+    await runReconnectSync(userId);
+    // flush resolves even when items fail and stay queued: never wipe unsent writes.
+    if ((await countPendingFestivalQueueItems()) > 0) return false;
+  } catch {
+    return false;
+  }
+
+  await clearActiveFestivalPack();
+  await clearActiveFestivalId();
+  // Best-effort: local state is already cleared; hydrate reconciles a stale server id.
+  try {
+    await supabase.from('users').update({ active_festival_id: null }).eq('id', userId);
+  } catch {
+    // ignore
+  }
+  return true;
+}
+
 export const festivalsRepository = {
+  purgeIfActiveClosed,
   syncCatalog,
   setRunningOrder,
+  closeFestival,
+  reopenFestival,
   syncMyMemberships,
   fetchServerActiveFestivalId,
   optIn,

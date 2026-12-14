@@ -186,5 +186,16 @@
   "lineupSyncStale": "The official feed changed since preview. Check again.",
   "lineupSyncLastChecked": "Last checked: {time}",
   "lineupSyncReviewDetails": "Review details",
-  "lineupSyncHideDetails": "Hide details"
+  "lineupSyncHideDetails": "Hide details",
+  "closeFestivalTitle": "Close a past Festival",
+  "closeFestivalDescription": "Closing a Festival hides it from all vira-latas and removes it from their devices. Their badges are kept. You can reopen it later.",
+  "closeFestivalAction": "Close Festival",
+  "closeFestivalConfirm": "Yes, close it",
+  "closeFestivalClosedHeading": "Closed Festivals",
+  "closeFestivalReopen": "Reopen",
+  "closeFestivalErrorNotEnded": "This Festival has not ended yet.",
+  "closeFestivalErrorNotConsolidated": "Badges for this Festival are not consolidated yet. Consolidate them first.",
+  "closeFestivalErrorOffline": "You are offline. Try again when connected.",
+  "closeFestivalErrorGeneric": "Could not complete the action. Try again.",
+  "closeFestivalModalTitle": "Close {name}?"
 }
